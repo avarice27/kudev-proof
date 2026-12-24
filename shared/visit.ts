@@ -35,6 +35,12 @@ export function hasIssue(unit: Unit) {
   return checks.some(key => unit.answers[key].result === 'issue')
 }
 
+export function unitResult(unit: Unit): Result | null {
+  if (!complete(unit)) return null
+  if (hasIssue(unit)) return 'issue'
+  return checks.every(key => unit.answers[key].result === 'na') ? 'na' : 'ok'
+}
+
 export function errorsFor(unit: Unit) {
   const parsed = unitSchema.safeParse(unit)
   const errors: Record<string, string> = {}

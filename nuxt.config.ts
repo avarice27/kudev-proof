@@ -12,8 +12,8 @@ export default defineNuxtConfig({
     strategy: 'no_prefix',
     detectBrowserLanguage: false,
     locales: [
-      { code: 'id', language: 'id-ID', file: 'id.json' },
-      { code: 'en', language: 'en-US', file: 'en.json' },
+      { code: 'id', language: 'id-ID' },
+      { code: 'en', language: 'en-US' },
     ],
   },
 })

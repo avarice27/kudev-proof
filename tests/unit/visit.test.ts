@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { complete, demoUnits, errorsFor, hasIssue, visitDate } from '../../shared/visit'
+import { complete, demoUnits, errorsFor, hasIssue, unitResult, visitDate } from '../../shared/visit'
 
 describe('visit review', () => {
   it('starts with two clear units and one drainage issue', () => {
@@ -38,6 +38,15 @@ describe('visit review', () => {
     const unit = demoUnits()[2]!
     unit.followUp = 'a'.repeat(161)
     expect(complete(unit)).toBe(false)
+  })
+
+  it('does not count a fully skipped unit as OK', () => {
+    const unit = demoUnits()[0]!
+    for (const item of Object.values(unit.answers)) {
+      item.result = 'na'
+      item.reason = 'Not installed'
+    }
+    expect(unitResult(unit)).toBe('na')
   })
 
   it('formats Jakarta local time in both languages', () => {

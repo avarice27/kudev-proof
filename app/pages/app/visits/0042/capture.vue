@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowLeft, CircleAlert, CircleCheck, CircleDashed, FileText } from '@lucide/vue'
-import { checks, complete, errorsFor, hasIssue, results } from '#shared/visit'
+import { checks, complete, errorsFor, hasIssue, results, unitResult } from '#shared/visit'
 
 const { t, locale } = useI18n()
 const { units, current, finished } = useVisit()
@@ -36,7 +36,7 @@ async function preview() {
         <strong>{{ item.id }}</strong>
         <span v-if="!complete(item)" class="inline"><CircleDashed />{{ t('empty') }}</span>
         <span v-else-if="hasIssue(item)" class="inline issue"><CircleAlert />{{ t('issue') }}</span>
-        <span v-else class="inline progress"><CircleCheck />{{ t('ok') }}</span>
+        <span v-else class="inline progress"><CircleCheck />{{ t(unitResult(item)!) }}</span>
       </button>
     </div>
     <form novalidate @submit.prevent="preview">

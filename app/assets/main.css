@@ -28,7 +28,10 @@ body {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
-html { scroll-padding-block: 16px calc(var(--nav-height) + 88px); }
+html {
+  scroll-padding-block: 16px calc(var(--nav-height) + 88px);
+  overflow-anchor: none;
+}
 button, select, input[type=radio] { cursor: pointer; }
 button:disabled { background: var(--disabled); cursor: default; }
 svg { width: 20px; height: 20px; flex-shrink: 0; }
@@ -159,4 +162,63 @@ figcaption { font-size: 14px; margin-top: 4px; }
   .capture { grid-template-columns: 3fr 2fr; gap: 24px; }
   .primary, .segments span, .segments button { min-height: 40px; font-size: 14px; }
   .unit-list span { font-size: 14px; gap: 8px; }
+}
+.toggle { min-height: 44px; }
+.toggle input { width: 20px; height: 20px; accent-color: var(--brand); }
+.report-layout { grid-template-columns: minmax(0, 1fr); }
+.report-layout .field { margin-top: 0; }
+.paper {
+  width: 100%;
+  max-width: 210mm;
+  margin-inline: auto;
+  padding: 6%;
+  background: white;
+  border: 1px solid var(--line);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.paper header { color: var(--brand); padding-bottom: 12px; border-bottom: 2px solid; }
+.paper h2 { margin: 16px 0; font-size: 24px; }
+.paper h3 { font-size: 16px; margin: 16px 0 8px; font-weight: 700; break-after: avoid; }
+.totals { margin-top: 12px; padding: 8px; background: var(--soft); color: var(--brand); font-weight: 600; }
+table { width: 100%; text-align: left; }
+th, td { padding: 8px; border-bottom: 1px solid var(--line); }
+thead { background: var(--canvas); }
+td span { display: none; }
+.observations { break-inside: avoid; }
+.observations p:first-child { margin-top: 12px; }
+.observations p:first-child strong { color: var(--issue); }
+.paper footer { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 8px; color: var(--muted); }
+.paper .pair, tr, figure { break-inside: avoid; }
+.paper .pair { margin-top: 8px; }
+.paper .sample { height: 80px; }
+.paper .ac { max-width: 112px; }
+@media screen and (max-width: 640px) {
+  .paper { padding: 16px; }
+  table, tbody, tr, th { display: block; }
+  thead { display: none; }
+  tbody th { background: var(--canvas); }
+  td { display: flex; gap: 8px; justify-content: space-between; }
+  td span { display: block; color: var(--ink); font-weight: 400; }
+}
+@media screen and (min-width: 1024px) {
+  .report-layout { grid-template-columns: minmax(0, 1fr) 256px; gap: 24px; }
+  .report-layout aside { grid-column: 2; grid-row: 1; }
+  .paper { grid-column: 1; grid-row: 1; min-height: 297mm; }
+}
+@page {
+  size: A4 portrait;
+  margin: 15mm;
+  @bottom-right { content: counter(page) " / " counter(pages); font: 10pt system-ui; }
+  @top-left { content: "Nusa Service Demo · DEMO-0042"; font: 10pt system-ui; }
+}
+@media print {
+  .rail, .notice, .back, .report > h1, .report-layout aside { display: none; }
+  body, main, .shell, .report-layout, .paper { display: block; padding: 0; background: white; border: 0; }
+  .paper, figcaption { color: black; font-size: 10pt; }
+  .paper .sample { height: 19mm; }
+  .paper .pair { margin-top: 2mm; }
+  .paper .sample b { font-size: 10pt; }
+  .paper h3 { margin-top: 3mm; }
+  th, td { padding: 1.5mm; }
 }
