@@ -1,7 +1,45 @@
 # KudevProof
-**M0 · KP-001–003 · Local demo prototype**
 
-Use Node 24 (see .nvmrc) and npm 11. Run `npm ci` with registry access, then
+## M1 · KP-010–012 · Local accounts and workspaces
+
+Use Node 24 (see .nvmrc), npm 11 and Docker Compose. Keep the development
+server on loopback. Use only fictional identities. The local mailbox is shared
+by everyone with access to this machine.
+
+1. Run `npm ci` and `npm run local:init` once. Initialization creates a private
+   .env with random credentials and will refuse to replace an existing file.
+2. Run `docker compose up -d`. Wait for PostgreSQL to accept connections.
+   The local database listens on 127.0.0.1 port 55432. The separate temporary
+   integration database uses port 55433. Mailpit captures SMTP on port 11025.
+3. Run `npm run db:migrate` then `npm run db:seed:demo`. The seed creates Nusa
+   Service Demo and sends a local invitation to owner@example.test. Repeating
+   the seed replaces a pending owner invite and skips an existing owner.
+4. Start `npm run dev` at http://localhost:3000. Open http://127.0.0.1:18025
+   and follow the owner's invitation. Choose a fictional name and a unique
+   password of 12–128 characters. Follow the verification message, verify
+   and sign in. Recovery uses the same mailbox. Reopen the original message
+   if you reload a link before completing its form.
+5. Owners can invite managers and technicians from Team. New users follow
+   the same verification flow. Existing users sign in first, then reopen the
+   invitation for their account. Switch workspaces on the workspace page.
+   Everyone can view their workspace language and time zone. Only owners
+   can change them. The language buttons change the current interface.
+
+Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:integration`
+and `npm run build`. The integration tests use kudev_test and an in-memory
+mail sink. CI runs those checks on PRs and pushes to main or docs/planning-pack.
+Generate reviewed schema changes with `npm run db:generate`. Migrations and
+demo seed run explicitly against kudev_local only.
+
+Stop services with `docker compose down`. The local DB volume persists.
+For rollback, stop the services, revert M1 and retain the volume for recovery.
+Use a fresh volume to restart from scratch with disposable data. Mailpit
+messages and the temporary test DB are disposable. Production builds disable
+both local flows. Operational visits, media, reports and deployment are later work.
+
+## M0 · KP-001–003 · Local demo prototype
+
+In a fresh checkout without APP_ENV or .env, run `npm ci` with registry access, then
 `npm run dev` and open the printed local address. Select the Maple Office Demo
 visit, edit a checklist, then preview the report. Switch the interface language
 in navigation and the report language in its settings. Use browser print with
@@ -12,10 +50,6 @@ Production builds disable the demo. No login, persistence, real photos, publishi
 payment, server PDF service, database, secrets or paid resources are involved.
 Static icons and system fonts use local resources. System fonts are supplied
 under the operating system's license and are not redistributed.
-
-Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`.
-CI repeats these checks on pull requests and main pushes. To roll back, revert
-the M0 changes. There are no migrations or external resources to undo.
 
 ## Original planning pack · 24 December 2026
 

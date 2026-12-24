@@ -1,0 +1,37 @@
+import type { Role, timeZones } from '#shared/access'
+import type { Locale } from '#shared/visit'
+
+interface Workspace {
+  id: string
+  name: string
+  role: Role
+  timeZone: typeof timeZones[number]
+  locale: Locale
+}
+interface Profile {
+  name: string
+  workspaces: Workspace[]
+}
+
+export function useLocalMode() {
+  return useState('local-auth', () => import.meta.server && import.meta.dev && process.env.APP_ENV === 'local')
+}
+
+export function useAccount() {
+  const profile = useState<Profile | null>('profile', () => null)
+  const selected = useState('workspace-id', () => '')
+  const active = computed(() => profile.value?.workspaces.find(item => item.id === selected.value))
+  const fetch = useRequestFetch()
+
+  async function refresh() {
+    try {
+      profile.value = await fetch('/api/me')
+      if (!active.value) selected.value = profile.value?.workspaces[0]?.id ?? ''
+    } catch (error) {
+      profile.value = null
+      selected.value = ''
+      if ((error as { statusCode?: number }).statusCode !== 401) throw error
+    }
+  }
+  return { profile, selected, active, refresh }
+}

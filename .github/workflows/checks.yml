@@ -1,14 +1,25 @@
-name: M0 checks
+name: KudevProof checks
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, docs/planning-pack]
 permissions:
   contents: read
 jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: kudev
+          POSTGRES_DB: kudev_test
+          POSTGRES_PASSWORD: ci_disposable
+        ports: ["55433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U kudev -d kudev_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v6
         with:
@@ -21,4 +32,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - run: npm run test:integration
+        env:
+          TEST_DATABASE_URL: postgres://kudev:ci_disposable@127.0.0.1:55433/kudev_test
       - run: npm run build

@@ -1,0 +1,20 @@
+import { allows } from '#shared/access'
+
+export default defineNuxtRouteMiddleware(async to => {
+  if (!import.meta.dev) return
+  const local = useLocalMode()
+  if (to.path === '/') return navigateTo(local.value ? '/app' : '/app/visits', { replace: true })
+  if (!local.value) {
+    if (!to.path.startsWith('/app/visits') && !to.path.startsWith('/app/reports') && to.path !== '/app/settings') {
+      return navigateTo('/app/visits')
+    }
+    return
+  }
+  if (['/login', '/reset', '/verify'].includes(to.path)) return
+  const { refresh, profile, active } = useAccount()
+  await refresh()
+  if (to.path === '/invite') return
+  if (!profile.value) return navigateTo('/login')
+  if (to.path === '/app/team' && active.value && allows(active.value.role, 'team')) return
+  if (to.path !== '/app' && to.path !== '/app/settings') return navigateTo('/app')
+})

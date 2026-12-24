@@ -164,6 +164,15 @@ figcaption { font-size: 14px; margin-top: 4px; }
   .unit-list span { font-size: 14px; gap: 8px; }
 }
 .toggle { min-height: 44px; }
+.narrow, .auth-box { max-width: 480px; overflow-wrap: anywhere; }
+.auth-box { margin: 32px auto; }
+.auth-box h1, .auth-box .field, .narrow .field { margin: 0; }
+.auth-box .text-link { flex-shrink: 0; white-space: nowrap; }
+.text-link { display: inline-flex; min-height: 44px; align-items: center; color: var(--brand); font-weight: 600; text-decoration: underline; }
+.shell.public { display: block; }
+.public .rail { position: static; height: auto; flex-direction: row; justify-content: space-between; align-items: center; padding: 8px 16px; }
+.public .languages { margin: 0; }
+.company { overflow-wrap: anywhere; }
 .toggle input { width: 20px; height: 20px; accent-color: var(--brand); }
 .report-layout { grid-template-columns: minmax(0, 1fr); }
 .report-layout .field { margin-top: 0; }
