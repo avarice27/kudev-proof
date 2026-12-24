@@ -15,7 +15,7 @@
     "dev": "nuxt dev",
     "postinstall": "nuxt prepare",
     "lint": "eslint .",
-    "typecheck": "nuxt typecheck",
+    "typecheck": "nuxt typecheck && tsc -p tsconfig.tools.json",
     "test": "vitest run tests/unit",
     "build": "nuxt build"
   },

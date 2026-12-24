@@ -1,0 +1,23 @@
+<script setup lang="ts">
+const { t } = useI18n()
+const { active, selected, profile } = useAccount()
+const access = { owner: 'ownerAccess', manager: 'managerAccess', technician: 'technicianAccess' }
+</script>
+
+<template>
+  <div>
+    <h1>{{ t('workspaceLabel') }}</h1>
+    <section v-if="active" class="panel stack narrow">
+      <label class="field">
+        {{ t('workspaceLabel') }}
+        <select v-model="selected">
+          <option v-for="item in profile?.workspaces" :key="item.id" :value="item.id">{{ item.name }}</option>
+        </select>
+      </label>
+      <h2>{{ profile?.name }} · {{ t(active.role) }}</h2>
+      <p>{{ t(access[active.role]) }}</p>
+      <p class="muted">{{ active.timeZone }} · {{ active.locale === 'id' ? 'Bahasa Indonesia' : 'English' }}</p>
+    </section>
+    <p v-else role="alert">{{ t('noAccess') }}</p>
+  </div>
+</template>

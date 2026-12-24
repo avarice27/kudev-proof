@@ -1,8 +1,31 @@
 <script setup lang="ts">
-import { ClipboardList, FileCheck2, Files, Settings2 } from '@lucide/vue'
+import { Building2, ClipboardList, FileCheck2, Files, Settings2, Users } from '@lucide/vue'
+import { allows } from '#shared/access'
 
-const demo = import.meta.dev
-const { t, locale } = useI18n()
+const development = import.meta.dev
+const local = useLocalMode()
+const { profile, selected, active } = useAccount()
+const { t, locale, setLocale } = useI18n()
+const failed = ref(false)
+const busy = ref(false)
+watch(() => active.value?.id, async () => {
+  if (active.value) await setLocale(active.value.locale)
+}, { immediate: true })
+
+async function logout() {
+  busy.value = true
+  failed.value = false
+  try {
+    await $fetch('/api/access/logout', { method: 'POST', body: {} })
+    profile.value = null
+    selected.value = ''
+    await navigateTo('/login', { replace: true })
+  } catch {
+    failed.value = true
+  } finally {
+    busy.value = false
+  }
+}
 const route = useRoute()
 const nuxt = useNuxtApp()
 if (import.meta.client) {
@@ -16,24 +39,39 @@ if (import.meta.client) {
     })
   })
 }
-const links = [
+const demoLinks = [
   { label: 'visits', to: '/app/visits', icon: ClipboardList },
   { label: 'reports', to: '/app/reports/0042', icon: Files },
   { label: 'more', to: '/app/settings', icon: Settings2 },
 ]
-useHead(() => ({ htmlAttrs: { lang: locale.value }, title: 'KudevProof · ' + t('demo') }))
+const links = computed(() => {
+  if (!local.value) return demoLinks
+  if (!profile.value) return []
+  const items = [{ label: 'workspaceLabel', to: '/app', icon: Building2 }]
+  if (active.value && allows(active.value.role, 'team')) {
+    items.push({ label: 'team', to: '/app/team', icon: Users })
+  }
+  items.push({ label: 'settingsLabel', to: '/app/settings', icon: Settings2 })
+  return items
+})
+const current = (path: string) => local.value ? route.path === path : route.path.startsWith(path)
+useHead(() => ({
+  htmlAttrs: { lang: locale.value },
+  title: local.value ? 'KudevProof' : 'KudevProof · ' + t('demo'),
+  meta: [{ name: 'referrer', content: 'no-referrer' }],
+}))
 </script>
 
 <template>
-  <div v-if="demo" class="shell">
+  <div v-if="development" class="shell" :class="{ public: !links.length }">
     <header class="rail">
       <div class="logo"><FileCheck2 aria-hidden="true" /> KudevProof</div>
-      <strong class="company">Nusa Service Demo</strong>
-      <nav>
+      <strong v-if="!local || active" class="company">{{ local ? active?.name : 'Nusa Service Demo' }}</strong>
+      <nav v-if="links.length">
         <NuxtLink
           v-for="link in links" :key="link.to" :to="link.to"
-          :class="{ active: route.path.startsWith(link.to) }"
-          :aria-current="route.path.startsWith(link.to) ? 'page' : undefined"
+          :class="{ active: current(link.to) }"
+          :aria-current="current(link.to) ? 'page' : undefined"
         >
           <component :is="link.icon" aria-hidden="true" />{{ t(link.label) }}
         </NuxtLink>
@@ -41,9 +79,14 @@ useHead(() => ({ htmlAttrs: { lang: locale.value }, title: 'KudevProof · ' + t(
       <LanguagePicker />
     </header>
     <main>
-      <div class="notice">
+      <div v-if="local" class="notice heading">
+        {{ t('local') }}
+        <button v-if="profile" class="text-link" :disabled="busy" @click="logout">{{ t('logout') }}</button>
+      </div>
+      <div v-else class="notice">
         <strong>{{ t('demo') }}</strong> {{ t('warning') }}
       </div>
+      <p v-if="failed" role="alert" class="issue">{{ t('failed') }}</p>
       <NuxtPage />
     </main>
   </div>
