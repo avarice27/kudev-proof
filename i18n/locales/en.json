@@ -1,4 +1,9 @@
 {
+  "publish": "Publish approved PDF",
+  "download": "Download PDF",
+  "superseded": "Previous version",
+  "csv": "Export this page · CSV",
+  "pendingReceipt": "Client acknowledgment is recorded separately.",
   "published": "Published",
   "quota": "Pilot limit reached or plan expired. Contact the workspace owner.",
   "badPhoto": "Choose a valid JPEG, PNG or WebP up to 5 MB and 24 MP.",

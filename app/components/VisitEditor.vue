@@ -3,6 +3,7 @@ import { missingFields, timeError, toInstant, wallTime, type Change, type VisitD
 import { phases, results } from '#shared/visit'
 
 const props = defineProps<{ initial: VisitDetail, zone: string, technician: boolean }>()
+defineEmits<{ refresh: [] }>()
 const { t } = useI18n()
 const { write } = useOperations()
 const job = ref(structuredClone(toRaw(props.initial)))
@@ -196,6 +197,7 @@ async function apply(action: Change['action']) {
         />
       </section>
     </div>
+    <ReportPanel v-if="!technician && !['draft', 'assigned'].includes(job.state)" :job="job" @refresh="$emit('refresh')" />
     <form v-if="!technician && job.state === 'submitted'" class="stack" @submit.prevent="apply('return')">
       <label class="field">{{ t('reason') }}<textarea v-model.trim="reason" required maxlength="300" /></label>
       <button class="primary" :disabled="busy || !reason">{{ t('sendBack') }}</button>

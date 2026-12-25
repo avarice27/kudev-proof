@@ -13,6 +13,6 @@ const { data, error, refresh } = await useAsyncData(active.value!.id + path, () 
   <div class="stack">
     <NuxtLink class="back" to="/app/jobs">← {{ t('jobs') }}</NuxtLink>
     <button v-if="error" class="secondary" @click="refresh()">{{ t(operationError(error)) }} {{ t('retry') }}</button>
-    <VisitEditor v-else-if="data && active" :initial="data" :zone="active.timeZone" :technician="active.role === 'technician'" />
+    <VisitEditor v-else-if="data && active" :key="data.lock" :initial="data" :zone="active.timeZone" :technician="active.role === 'technician'" @refresh="refresh()" />
   </div>
 </template>

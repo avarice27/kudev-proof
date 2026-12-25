@@ -2,12 +2,18 @@
 import { states, wallTime, type Page, type VisitSummary } from '#shared/operations'
 
 const { active } = useAccount()
-const { read } = useOperations()
+const { read, url } = useOperations()
 const { t } = useI18n()
 const page = ref(1)
 const state = ref('')
 const date = ref('')
 const search = ref('')
+const csv = computed(() => {
+  const query = new URLSearchParams({ search: search.value, page: String(page.value) })
+  if (state.value) query.set('state', state.value)
+  if (date.value) query.set('date', date.value)
+  return url('export') + '?' + query
+})
 watch([search, date, state], () => { page.value = 1 })
 const { data, status, error, refresh } = await useAsyncData('jobs-' + active.value!.id, () =>
   read<Page<VisitSummary>>('jobs', {
@@ -44,6 +50,7 @@ const { data, status, error, refresh } = await useAsyncData('jobs-' + active.val
       </NuxtLink>
     </template>
     <ListPager v-model="page" :more="!!data?.more" />
+    <a v-if="active.role !== 'technician' && data?.rows.length" class="text-link" :href="csv">{{ t('csv') }}</a>
   </div>
 </template>
 

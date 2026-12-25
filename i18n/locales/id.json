@@ -1,4 +1,9 @@
 {
+  "publish": "Terbitkan PDF yang disetujui",
+  "download": "Unduh PDF",
+  "superseded": "Versi sebelumnya",
+  "csv": "Ekspor halaman ini · CSV",
+  "pendingReceipt": "Konfirmasi klien dicatat secara terpisah.",
   "published": "Diterbitkan",
   "quota": "Batas pilot tercapai atau paket kedaluwarsa. Hubungi pemilik ruang kerja.",
   "badPhoto": "Pilih JPEG, PNG atau WebP hingga 5 MB dan 24 MP.",
