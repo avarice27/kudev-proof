@@ -10,10 +10,15 @@ const error = ref('')
 const form = reactive({ name: '', role: '', note: '', consent: false, decision: 'acknowledged' })
 const receipt = ref<HTMLElement>()
 
+// Only persist the display language so an expired or revoked link can explain the error.
+const guestLanguage = useCookie<'en' | 'id'>('kp-review-language', { path: '/review', sameSite: 'strict', maxAge: 1800 })
+watch(locale, value => { guestLanguage.value = value })
+
 onMounted(async () => {
   const token = location.hash.slice(1)
   history.replaceState(history.state, '', '/review')
   try {
+    if (guestLanguage.value === 'en' || guestLanguage.value === 'id') await setLocale(guestLanguage.value)
     if (token) await $fetch('/api/guest/exchange', { method: 'POST', body: { token } })
     const data = await $fetch<GuestReview>('/api/guest', { retry: 0 })
     await setLocale(data.snapshot.settings.locale)

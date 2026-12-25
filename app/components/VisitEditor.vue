@@ -2,13 +2,19 @@
 import { missingFields, timeError, toInstant, wallTime, type Change, type VisitDetail, type VisitState } from '#shared/operations'
 import { phases, results } from '#shared/visit'
 
-const props = defineProps<{ initial: VisitDetail, zone: string, technician: boolean }>()
+const props = defineProps<{ initial: VisitDetail, zone: string, technician: boolean, focusAfterRefresh: boolean }>()
 defineEmits<{ refresh: [] }>()
 const { t } = useI18n()
 const { write } = useOperations()
 const job = ref(structuredClone(toRaw(props.initial)))
 const current = ref(0)
 const statusHeading = ref<HTMLElement>()
+onMounted(() => {
+  if (props.focusAfterRefresh && job.value.state === 'changes_requested') {
+    statusHeading.value?.focus({ preventScroll: true })
+    statusHeading.value?.scrollIntoView({ block: 'center' })
+  }
+})
 const item = computed(() => job.value.units[current.value]!)
 const capture = computed(() => item.value.capture)
 const assignment = ref(job.value.assignedTo || '')
@@ -197,7 +203,10 @@ async function apply(action: Change['action']) {
         />
       </section>
     </div>
-    <ReportPanel v-if="!technician && !['draft', 'assigned'].includes(job.state)" :job="job" @refresh="$emit('refresh')" />
+    <ReportPanel
+      v-if="!technician && !['draft', 'assigned'].includes(job.state)" :job="job"
+      :focus-published="focusAfterRefresh && job.state === 'published'" @refresh="$emit('refresh')"
+    />
     <form v-if="!technician && job.state === 'submitted'" class="stack" @submit.prevent="apply('return')">
       <label class="field">{{ t('reason') }}<textarea v-model.trim="reason" required maxlength="300" /></label>
       <button class="primary" :disabled="busy || !reason">{{ t('sendBack') }}</button>

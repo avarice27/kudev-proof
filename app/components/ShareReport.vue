@@ -9,6 +9,8 @@ const reason = ref(props.doc.receipt?.decision === 'correction_requested' ? prop
 const link = ref('')
 const busy = ref(false)
 const feedback = ref('')
+const status = ref<HTMLElement>()
+const copyButton = ref<HTMLButtonElement>()
 async function manage(action: 'share' | 'revoke' | 'revise') {
   if (busy.value) return
   busy.value = true
@@ -23,6 +25,10 @@ async function manage(action: 'share' | 'revoke' | 'revise') {
     feedback.value = operationError(cause)
   } finally {
     busy.value = false
+    await nextTick()
+    const target = feedback.value ? status.value : copyButton.value
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView({ block: 'center' })
   }
 }
 async function copy(message: boolean) {
@@ -44,10 +50,10 @@ async function copy(message: boolean) {
       <button v-if="doc.expires" class="text-link" @click="manage('revoke')">{{ t('revoke') }}</button>
     </div>
     <div v-if="link" class="row-actions">
-      <button class="primary" @click="copy(false)">{{ t('copy') }}</button>
+      <button ref="copyButton" class="primary" @click="copy(false)">{{ t('copy') }}</button>
       <button class="secondary" @click="copy(true)">{{ t('whatsapp') }}</button>
     </div>
-    <p v-if="feedback" role="status">{{ t(feedback) }}</p>
+    <p v-if="feedback" ref="status" tabindex="-1" role="status">{{ t(feedback) }}</p>
     <details>
       <summary class="text-link cursor-pointer">{{ t('revise') }}</summary>
       <label class="field">{{ t('reason') }}<textarea v-model.trim="reason" maxlength="300" /></label>
