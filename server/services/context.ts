@@ -40,6 +40,7 @@ export function localApi<T>(handler: (event: H3Event, context: Context) => Promi
       return await handler(event, await context)
     } catch (error) {
       if (error instanceof AccessError) throw createError({ statusCode: error.status })
+      if ((error as { cause?: { code?: string } })?.cause?.code === '23505') throw createError({ statusCode: 409 })
       if (error instanceof ZodError || error instanceof SyntaxError) throw createError({ statusCode: 422 })
       if (error instanceof APIError) throw createError({ statusCode: 400 })
       throw createError({ statusCode: 503, statusMessage: 'Local service unavailable' })
