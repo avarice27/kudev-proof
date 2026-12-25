@@ -1,5 +1,26 @@
 # KudevProof
 
+## M2 · KP-020–022 · Local service visits
+
+Follow the local setup below. For an existing M1 sandbox, run the migration
+and demo seed again. The seed adds Maple Office Demo, three AC units and the
+first checklist version once. Keep the M1 volume backup for rollback. To
+roll back, stop the app, restore that backup and run M1 against it.
+
+1. In Workspace → Team invite a fictional technician through Mailpit.
+   Owners and managers can manage Clients → Sites → Units. Archive hides
+   a record and its descendants from new visits. Restore parents first.
+2. Templates creates new AC checklist versions. Visits → New visit uses
+   the latest version, frozen when the form opens. Pick 1–20 units, schedule
+   in workspace time and create a draft. Assign an active technician.
+3. As that technician, open Visits. Record arrival and completion, checklist
+   results, reasons for issues or N/A and follow-up for affected units.
+   Save online before leaving. Pending edits live in this tab only. For a
+   conflict, copy unsaved notes before reloading the latest version.
+4. Submit for review. Owners and managers can request changes with a reason.
+   The assigned technician can revise and resubmit. Photos are labeled
+   placeholders. Private uploads, PDF generation and publishing come later.
+
 ## M1 · KP-010–012 · Local accounts and workspaces
 
 Use Node 24 (see .nvmrc), npm 11 and Docker Compose. Keep the development
@@ -35,7 +56,7 @@ Stop services with `docker compose down`. The local DB volume persists.
 For rollback, stop the services, revert M1 and retain the volume for recovery.
 Use a fresh volume to restart from scratch with disposable data. Mailpit
 messages and the temporary test DB are disposable. Production builds disable
-both local flows. Operational visits, media, reports and deployment are later work.
+the demo and local workspace APIs.
 
 ## M0 · KP-001–003 · Local demo prototype
 

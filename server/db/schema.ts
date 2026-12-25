@@ -1,4 +1,5 @@
-import { boolean, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
+import { boolean, foreignKey, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
+import { states, type Capture, type Template } from '../../shared/operations'
 import { roles, timeZones } from '../../shared/access'
 
 const instant = (name: string) => timestamp(name, { withTimezone: true })
@@ -80,3 +81,86 @@ export const invitation = pgTable('invitation', {
   expiresAt: instant('expires_at').notNull(),
   usedAt: instant('used_at'),
 })
+
+const directoryFields = () => ({
+  id: id(),
+  workspaceId: workspaceId(),
+  name: text('name').notNull(),
+  detail: text('detail').notNull(),
+  archived: boolean('archived').default(false).notNull(),
+})
+export const client = pgTable('client', directoryFields(), t => [unique().on(t.workspaceId, t.id)])
+export const site = pgTable('site', {
+  ...directoryFields(),
+  clientId: uuid('client_id').notNull(),
+}, t => [
+  unique().on(t.workspaceId, t.id),
+  foreignKey({ columns: [t.workspaceId, t.clientId], foreignColumns: [client.workspaceId, client.id] }),
+])
+export const unit = pgTable('unit', {
+  ...directoryFields(),
+  siteId: uuid('site_id').notNull(),
+}, t => [
+  unique().on(t.workspaceId, t.siteId, t.id),
+  unique().on(t.workspaceId, t.siteId, t.name),
+  foreignKey({ columns: [t.workspaceId, t.siteId], foreignColumns: [site.workspaceId, site.id] }),
+])
+
+// One append-only AC template series per workspace.
+export const templateVersion = pgTable('template_version', {
+  id: id(),
+  workspaceId: workspaceId(),
+  version: integer('version').notNull(),
+  config: jsonb('config').$type<Template>().notNull(),
+  createdBy: uuid('created_by').references(() => user.id),
+  createdAt: instant('created_at').defaultNow().notNull(),
+}, t => [unique().on(t.workspaceId, t.version), unique().on(t.workspaceId, t.id)])
+
+export const visitState = pgEnum('visit_state', states)
+export const visit = pgTable('visit', {
+  id: id(),
+  workspaceId: workspaceId(),
+  siteId: uuid('site_id').notNull(),
+  templateId: uuid('template_id').notNull(),
+  assignedTo: uuid('assigned_to'),
+  plannedAt: instant('planned_at').notNull(),
+  arrival: instant('arrival'),
+  completion: instant('completion'),
+  state: visitState('state').default('draft').notNull(),
+  lock: integer('lock_version').default(1).notNull(),
+  ...audit(),
+}, t => [
+  unique().on(t.workspaceId, t.id),
+  unique().on(t.workspaceId, t.id, t.siteId),
+  index('visit_list').on(t.workspaceId, t.state, t.plannedAt),
+  index('assigned_visits').on(t.workspaceId, t.assignedTo, t.plannedAt),
+  foreignKey({ columns: [t.workspaceId, t.assignedTo], foreignColumns: [membership.workspaceId, membership.userId] }),
+  foreignKey({ columns: [t.workspaceId, t.templateId], foreignColumns: [templateVersion.workspaceId, templateVersion.id] }),
+  foreignKey({ columns: [t.workspaceId, t.siteId], foreignColumns: [site.workspaceId, site.id] }),
+])
+
+export const visitUnit = pgTable('visit_unit', {
+  workspaceId: workspaceId(),
+  visitId: uuid('visit_id').notNull(),
+  siteId: uuid('site_id').notNull(),
+  unitId: uuid('unit_id').notNull(),
+  capture: jsonb('capture').$type<Capture>().notNull(),
+}, t => [
+  primaryKey({ columns: [t.workspaceId, t.visitId, t.unitId] }),
+  foreignKey({ columns: [t.workspaceId, t.visitId, t.siteId], foreignColumns: [visit.workspaceId, visit.id, visit.siteId] }),
+  foreignKey({ columns: [t.workspaceId, t.siteId, t.unitId], foreignColumns: [unit.workspaceId, unit.siteId, unit.id] }),
+])
+export const visitEvent = pgTable('visit_event', {
+  id: id(),
+  workspaceId: workspaceId(),
+  visitId: uuid('visit_id').notNull(),
+  actorId: uuid('actor_id').notNull().references(() => user.id),
+  action: text('action').notNull(),
+  reason: text('reason'),
+  assignedTo: uuid('assigned_to').references(() => user.id),
+  version: integer('version').notNull(),
+  createdAt: instant('created_at').defaultNow().notNull(),
+}, t => [
+  unique().on(t.workspaceId, t.visitId, t.version),
+  foreignKey({ columns: [t.workspaceId, t.visitId], foreignColumns: [visit.workspaceId, visit.id] }),
+])
