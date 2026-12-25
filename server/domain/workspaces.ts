@@ -10,7 +10,7 @@ export interface Actor {
 }
 
 export class AccessError extends Error {
-  constructor(readonly status: 401 | 403 | 404 | 409 | 410 | 422) {
+  constructor(readonly status: 401 | 402 | 403 | 404 | 409 | 410 | 422 | 429) {
     super('Request unavailable')
   }
 }

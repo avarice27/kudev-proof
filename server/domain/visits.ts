@@ -4,7 +4,7 @@ import {
   emptyCapture, missingFields, pageSize, timeError, toInstant,
   type Change, type newVisit, type Template, type visitQuery, type VisitState,
 } from '../../shared/operations'
-import { client, membership, site, templateVersion, unit, user, visit, visitEvent, visitUnit, workspace } from '../db/schema'
+import { client, membership, photo, site, templateVersion, unit, user, visit, visitEvent, visitUnit, workspace } from '../db/schema'
 import type { Store } from '../services/auth'
 import { activeSite, pageOf, searchText } from './directory'
 import { AccessError, type Actor } from './workspaces'
@@ -95,7 +95,15 @@ export async function visitDetail(db: Store, actor: Actor, id: string) {
   const [lastReturn] = await db.select({ reason: visitEvent.reason }).from(visitEvent)
     .where(and(eq(visitEvent.workspaceId, actor.workspaceId), eq(visitEvent.visitId, id), eq(visitEvent.action, 'return')))
     .orderBy(desc(visitEvent.version)).limit(1)
-  return { ...row, units, staff, reason: lastReturn?.reason }
+  const images = await db.select({ id: photo.id, unit: photo.unitId, phase: photo.phase }).from(photo)
+    .where(and(eq(photo.workspaceId, actor.workspaceId), eq(photo.visitId, id), eq(photo.active, true)))
+  return {
+    ...row, staff, reason: lastReturn?.reason,
+    units: units.map(item => ({
+      ...item,
+      photos: Object.fromEntries(images.filter(image => image.unit === item.capture.id).map(image => [image.phase, image.id])),
+    })),
+  }
 }
 
 const allowed: Record<Change['action'], VisitState[]> = {
@@ -128,6 +136,7 @@ export async function changeVisit(db: Store, actor: Actor, id: string, change: C
   else {
     const { draft } = change
     const { config, units } = await visitDetail(db, actor, id)
+    if (action === 'submit' && units.some(item => !item.photos.before || !item.photos.after)) throw new AccessError(422)
     const expected = new Set(units.map(item => item.capture.id))
     if (draft.units.length !== expected.size || (action === 'submit' && timeError(draft))) throw new AccessError(422)
     for (const item of draft.units) {

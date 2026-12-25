@@ -1,5 +1,13 @@
 # KudevProof
 
+## M3–M5 · Private reports and fictional pilot
+
+Use Node 24, npm 11 and the M1 local setup below. Migrations 0002–0003 add
+private media, published versions, guest receipts and manual pilot plans.
+Run `npm run pilot:photos` to generate the six synthetic upload fixtures.
+See [the pilot runbook](docs/pilot.md) for the review flow, isolated staging,
+HTTP checks, restore rehearsal, rollback and pending launch decisions.
+
 ## M2 · KP-020–022 · Local service visits
 
 Follow the local setup below. For an existing M1 sandbox, run the migration
@@ -18,8 +26,8 @@ roll back, stop the app, restore that backup and run M1 against it.
    Save online before leaving. Pending edits live in this tab only. For a
    conflict, copy unsaved notes before reloading the latest version.
 4. Submit for review. Owners and managers can request changes with a reason.
-   The assigned technician can revise and resubmit. Photos are labeled
-   placeholders. Private uploads, PDF generation and publishing come later.
+   The assigned technician can revise and resubmit. Include both verified
+   photos per unit before submission.
 
 ## M1 · KP-010–012 · Local accounts and workspaces
 

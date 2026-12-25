@@ -3,6 +3,7 @@ import { missingFields, timeError, toInstant, wallTime, type Change, type VisitD
 import { phases, results } from '#shared/visit'
 
 const props = defineProps<{ initial: VisitDetail, zone: string, technician: boolean }>()
+defineEmits<{ refresh: [] }>()
 const { t } = useI18n()
 const { write } = useOperations()
 const job = ref(structuredClone(toRaw(props.initial)))
@@ -17,7 +18,14 @@ const times = ref({
   completion: job.value.completion ? wallTime(job.value.completion, props.zone) : '',
 })
 const editable = computed(() => props.technician && ['assigned', 'in_progress', 'changes_requested'].includes(job.value.state))
-const errors = computed(() => job.value.units.map(unit => missingFields(unit.capture, job.value.config)))
+const errors = computed(() => job.value.units.map(unit => [
+  ...missingFields(unit.capture, job.value.config), ...phases.filter(phase => !unit.photos[phase]),
+]))
+function photoSaved(phase: 'before' | 'after', id: string, lock: number) {
+  item.value.photos[phase] = id
+  job.value.lock = lock
+  job.value.state = 'in_progress'
+}
 const finished = computed(() => errors.value.filter(fields => !fields.length).length)
 const issue = computed(() => Object.values(capture.value.answers).some(answer => answer?.result === 'issue'))
 const validating = ref(false)
@@ -32,7 +40,7 @@ const draft = computed(() => ({
   completion: times.value.completion ? toInstant(times.value.completion, props.zone) : null,
 }))
 
-watch([() => job.value.units, times], () => { dirty.value = true }, { deep: true })
+watch([() => job.value.units.map(unit => unit.capture), times], () => { dirty.value = true }, { deep: true })
 watchEffect(() => {
   if (failure.value === 'missing' && finished.value === job.value.units.length) failure.value = ''
   if (failure.value === 'timeMissing' && !timeError(draft.value)) failure.value = ''
@@ -136,7 +144,7 @@ async function apply(action: Change['action']) {
         <div class="unit-list">
           <button
             v-for="(unit, index) in job.units" :key="unit.capture.id" :aria-pressed="current === index"
-            @click="current = index"
+            :disabled="busy" @click="current = index"
           >
             <strong>{{ unit.name }}</strong>
             <span>{{ t(errors[index]?.length ? 'empty' : 'done') }}</span>
@@ -183,14 +191,13 @@ async function apply(action: Change['action']) {
             <textarea id="field-notes" v-model="capture.notes" maxlength="300" :aria-invalid="invalid('notes')" />
           </label>
         </fieldset>
-        <div class="pair">
-          <figure v-for="phase in phases" :key="phase">
-            <div class="sample" :class="phase"><div class="ac" /></div>
-            <figcaption>{{ item.name }} · {{ t(phase) }} · {{ t('placeholder') }}</figcaption>
-          </figure>
-        </div>
+        <VisitPhotos
+          :job="job" :item="item" :editable="editable" :busy="busy" :validating="validating"
+          @busy="busy = $event" @saved="photoSaved"
+        />
       </section>
     </div>
+    <ReportPanel v-if="!technician && !['draft', 'assigned'].includes(job.state)" :job="job" @refresh="$emit('refresh')" />
     <form v-if="!technician && job.state === 'submitted'" class="stack" @submit.prevent="apply('return')">
       <label class="field">{{ t('reason') }}<textarea v-model.trim="reason" required maxlength="300" /></label>
       <button class="primary" :disabled="busy || !reason">{{ t('sendBack') }}</button>
@@ -205,6 +212,6 @@ async function apply(action: Change['action']) {
       <button class="secondary" :disabled="busy" @click="apply('save')">{{ t('saveDraft') }}</button>
       <button class="primary" :disabled="busy" @click="apply('submit')">{{ t('submit') }}</button>
     </div>
-    <button v-if="!technician && job.state !== 'cancelled'" class="text-link" :disabled="busy" @click="apply('cancel')">{{ t('cancelVisit') }}</button>
+    <button v-if="!technician && !['published', 'cancelled'].includes(job.state)" class="text-link" :disabled="busy" @click="apply('cancel')">{{ t('cancelVisit') }}</button>
   </div>
 </template>

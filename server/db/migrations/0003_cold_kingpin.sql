@@ -1,0 +1,1 @@
+ALTER TABLE "plan" ADD COLUMN "tier" text DEFAULT 'trial' NOT NULL;
