@@ -48,13 +48,15 @@ const links = computed(() => {
   if (!local.value) return demoLinks
   if (!profile.value) return []
   const items = [{ label: 'workspaceLabel', to: '/app', icon: Building2 }]
-  if (active.value && allows(active.value.role, 'team')) {
-    items.push({ label: 'team', to: '/app/team', icon: Users })
+  if (active.value) items.push({ label: 'jobs', to: '/app/jobs', icon: ClipboardList })
+  if (active.value && allows(active.value.role, 'review')) {
+    items.push({ label: 'clients', to: '/app/clients', icon: Users })
+    items.push({ label: 'templates', to: '/app/templates', icon: Files })
   }
   items.push({ label: 'settingsLabel', to: '/app/settings', icon: Settings2 })
   return items
 })
-const current = (path: string) => local.value ? route.path === path : route.path.startsWith(path)
+const current = (path: string) => path === '/app' ? route.path === path : route.path.startsWith(path)
 useHead(() => ({
   htmlAttrs: { lang: locale.value },
   title: local.value ? 'KudevProof' : 'KudevProof · ' + t('demo'),

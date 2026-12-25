@@ -15,6 +15,9 @@ export default defineNuxtRouteMiddleware(async to => {
   await refresh()
   if (to.path === '/invite') return
   if (!profile.value) return navigateTo('/login')
+  if (active.value && to.path === '/app/jobs/new' && active.value.role === 'technician') return navigateTo('/app/jobs')
+  if (active.value && (to.path === '/app/jobs' || to.path.startsWith('/app/jobs/'))) return
+  if (active.value && allows(active.value.role, 'review') && ['/app/clients', '/app/templates'].includes(to.path)) return
   if (to.path === '/app/team' && active.value && allows(active.value.role, 'team')) return
   if (to.path !== '/app' && to.path !== '/app/settings') return navigateTo('/app')
 })

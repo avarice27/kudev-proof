@@ -41,7 +41,23 @@ h2, .logo { font-size: 20px; }
 .muted, figcaption { color: var(--muted); }
 .inline, .logo, nav a, .primary { display: inline-flex; align-items: center; gap: 8px; }
 .stack, .visit, .capture, .report-layout { display: grid; gap: 16px; align-items: start; }
-.stack { gap: 12px; }
+.stack { gap: 12px; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.secondary {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+  min-height: 44px;
+  background: var(--surface);
+  color: var(--brand);
+  font-weight: 600;
+}
+.secondary[aria-pressed=true] { background: var(--brand); color: white; }
+.toggle { min-height: 44px; }
+.toggle input { width: 20px; height: 20px; accent-color: var(--brand); }
+@media (max-width: 480px) {
+  nav a { min-width: 0; text-align: center; overflow-wrap: anywhere; }
+}
 .rail {
   background: var(--surface);
   display: flex;
@@ -131,6 +147,7 @@ legend { margin-bottom: 8px; }
   font-size: 16px;
 }
 .primary:hover { background: var(--hover); }
+.primary:disabled { background: var(--disabled); color: var(--muted); }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
 .sample { height: 112px; background: var(--canvas); display: grid; place-items: center; position: relative; border: 1px solid var(--line); border-radius: 8px; }
 .sample b { position: absolute; bottom: 4px; right: 8px; color: var(--muted); font-size: 12px; }
