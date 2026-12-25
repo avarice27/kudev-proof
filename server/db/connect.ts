@@ -1,9 +1,12 @@
 import { Pool } from 'pg'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import * as schema from './schema'
+import { stagingEnabled } from '../../shared/pilot'
 
-export function databaseConfig(target: 'local' | 'test', value?: string) {
-  const port = target === 'test' ? 55433 : 55432
+type Target = 'local' | 'test' | 'staging'
+
+export function databaseConfig(target: Target, value?: string) {
+  const port = { local: 55432, test: 55433, staging: 55434 }[target]
   const database = 'kudev_' + target
   const pattern = new RegExp('^postgres://kudev:([a-zA-Z0-9_-]+)@127\\.0\\.0\\.1:' + port + '/' + database + '$')
   const password = pattern.exec(value ?? '')?.[1]
@@ -13,9 +16,12 @@ export function databaseConfig(target: 'local' | 'test', value?: string) {
   return { host: '127.0.0.1', port, database, user: 'kudev', password }
 }
 
-export async function connect(target: 'local' | 'test') {
+export async function connect(target: Target) {
   if (target === 'local' && process.env.APP_ENV !== 'local') throw new Error('Local mode required')
-  const config = databaseConfig(target, target === 'test' ? process.env.TEST_DATABASE_URL : process.env.DATABASE_URL)
+  if (target === 'staging' && !stagingEnabled()) throw new Error('Staging gate closed')
+  const config = databaseConfig(target, {
+    test: process.env.TEST_DATABASE_URL, local: process.env.DATABASE_URL, staging: process.env.STAGING_DATABASE_URL,
+  }[target])
   const pool = new Pool({ ...config, max: 8, connectionTimeoutMillis: 3000 })
   try {
     const result = await pool.query('select current_database() as db, current_user as username')

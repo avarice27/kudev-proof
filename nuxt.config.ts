@@ -1,6 +1,11 @@
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   telemetry: false,
+  nitro: {
+    externals: {
+      traceInclude: ['@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff'],
+    },
+  },
   devtools: { enabled: false },
   typescript: { strict: true },
   modules: ['@nuxt/ui', '@nuxtjs/i18n', '@nuxt/eslint'],

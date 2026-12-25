@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const { t } = useI18n()
 const local = useLocalMode()
+const { active } = useAccount()
 </script>
 
 <template>
@@ -12,5 +13,9 @@ const local = useLocalMode()
       <LanguagePicker />
       <p>{{ t('limitations') }}</p>
     </section>
+    <div v-if="local" class="stack mt-4">
+      <PilotUsage v-if="active && active.role !== 'technician'" :key="active.id" />
+      <a class="secondary" href="/api/account">{{ t('exportAccount') }}</a>
+    </div>
   </div>
 </template>

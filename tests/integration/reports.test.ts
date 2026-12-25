@@ -6,6 +6,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest'
 import { connect, type Database } from '../../server/db/connect'
 import { guestLink, membership, plan, user, workspace } from '../../server/db/schema'
 import { authorizeGuest, decide, exchange, manageLink } from '../../server/domain/guests'
+import { requireCapacity } from '../../server/domain/usage'
 import { saveRecord } from '../../server/domain/directory'
 import { appendTemplate, changeVisit, createVisit, visitDetail } from '../../server/domain/visits'
 import { finishPhoto, normalize, readPhoto, reservePhoto } from '../../server/domain/photos'
@@ -75,6 +76,9 @@ it('requires verified pairs, enforces quotas and publishes one stable artifact a
   await expect(preview(db, tech, settings)).rejects.toMatchObject({ status: 403 })
   await expect(publish(transact, settings, 'stale')).rejects.toMatchObject({ status: 409 })
   await expect(publish(transact, settings, approval, async () => { throw new Error('render') })).rejects.toThrow('render')
+  await db.update(plan).set({ byteLimit: jpeg.length * 2 }).where(eq(plan.workspaceId, workspaceId))
+  await expect(publish(transact, settings, approval)).rejects.toMatchObject({ status: 402 })
+  await db.update(plan).set({ byteLimit: 5000000 }).where(eq(plan.workspaceId, workspaceId))
   expect((await visitDetail(db, manager, visitId)).state).toBe('submitted')
   expect(await history(db, manager, visitId)).toHaveLength(0)
   const [first, retry] = await Promise.all([publish(transact, settings, approval), publish(transact, settings, approval)])
@@ -125,4 +129,6 @@ it('requires verified pairs, enforces quotas and publishes one stable artifact a
     { revision: 1, active: false, receipt: { decision: 'correction_requested' } },
   ])
   expect((await download(db, manager, first.id)).data.equals(original.data)).toBe(true)
+  await db.update(plan).set({ reportLimit: 2 }).where(eq(plan.workspaceId, workspaceId))
+  await expect(transact(tx => requireCapacity(tx, workspaceId, 0, true))).rejects.toMatchObject({ status: 402 })
 }, 20000)

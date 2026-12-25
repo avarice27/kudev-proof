@@ -1,5 +1,6 @@
 import type { Role, timeZones } from '#shared/access'
 import type { Locale } from '#shared/visit'
+import { stagingEnabled } from '#shared/pilot'
 
 interface Workspace {
   id: string
@@ -14,7 +15,7 @@ interface Profile {
 }
 
 export function useLocalMode() {
-  return useState('local-auth', () => import.meta.server && import.meta.dev && process.env.APP_ENV === 'local')
+  return useState('local-auth', () => import.meta.server && ((import.meta.dev && process.env.APP_ENV === 'local') || stagingEnabled()))
 }
 
 export function useAccount() {

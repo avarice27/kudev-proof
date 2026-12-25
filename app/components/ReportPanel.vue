@@ -52,7 +52,7 @@ async function submit(publish: boolean) {
   <section class="stack">
     <h2>{{ t('reports') }}</h2>
     <div v-if="job.state === 'submitted'" class="report-layout">
-      <fieldset class="panel stack" :disabled="busy">
+      <fieldset class="panel stack min-w-0" :disabled="busy">
         <label class="field">{{ t('title') }}<input v-model.trim="settings.title" maxlength="100"></label>
         <label class="field">{{ t('reportLanguage') }}
           <select v-model="settings.locale">
@@ -82,3 +82,9 @@ async function submit(publish: boolean) {
     </article>
   </section>
 </template>
+
+<style scoped>
+@media (min-width: 1024px) {
+  .report-layout { grid-template-columns: 280px minmax(0, 1fr); }
+}
+</style>

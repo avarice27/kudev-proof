@@ -8,6 +8,8 @@
   },
   "scripts": {
     "local:init": "node scripts/local-init.mjs",
+    "pilot:photos": "node scripts/photos.mjs",
+    "pilot:plan": "tsx --env-file-if-exists=.env scripts/plan.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file=.env scripts/migrate.ts",
     "db:seed:demo": "tsx --env-file=.env scripts/seed.ts",
@@ -17,6 +19,7 @@
     "lint": "eslint .",
     "typecheck": "nuxt typecheck && tsc -p tsconfig.tools.json",
     "test": "vitest run tests/unit",
+    "test:e2e": "node --env-file=.env.staging --import tsx scripts/pilot-e2e.mjs",
     "build": "nuxt build"
   },
   "dependencies": {

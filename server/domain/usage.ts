@@ -1,6 +1,7 @@
 import { and, count, eq, gt, gte, isNotNull, isNull, sum } from 'drizzle-orm'
 import { maxNormalized } from '../../shared/reports'
-import { photo, plan, report } from '../db/schema'
+import { membership, photo, plan, report } from '../db/schema'
+import { tiers } from '../../shared/pilot'
 import type { Store } from '../services/auth'
 import { AccessError } from './workspaces'
 
@@ -17,9 +18,14 @@ export async function usage(db: Store, workspaceId: string) {
   ))
   const [documents] = await db.select({ size: sum(report.size) }).from(report).where(eq(report.workspaceId, workspaceId))
   const [monthly] = await db.select({ total: count() }).from(report).where(and(
-    eq(report.workspaceId, workspaceId), isNotNull(report.publishedAt), gte(report.publishedAt, period),
+    eq(report.workspaceId, workspaceId), isNotNull(report.publishedAt),
+    limits.tier === 'trial' ? undefined : gte(report.publishedAt, period),
+  ))
+  const [staff] = await db.select({ total: count() }).from(membership).where(and(
+    eq(membership.workspaceId, workspaceId), eq(membership.role, 'technician'), eq(membership.active, true),
   ))
   return {
+    seats: tiers[limits.tier].seats, technicians: staff!.total,
     ...limits, bytes: Number(images?.size) + Number(documents?.size),
     reserved: pending!.total * maxNormalized, published: monthly!.total,
   }

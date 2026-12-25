@@ -173,6 +173,7 @@ const visitRef = () => uuid('visit_id').notNull()
 const actorRef = () => uuid('actor_id').notNull().references(() => user.id)
 export const plan = pgTable('plan', {
   workspaceId: workspaceId().primaryKey(),
+  tier: text('tier', { enum: ['trial', 'starter', 'team'] }).default('trial').notNull(),
   validUntil: instant('valid_until').notNull(),
   reportLimit: integer('report_limit').notNull(),
   byteLimit: integer('byte_limit').notNull(),

@@ -1,14 +1,15 @@
 import { APIError } from 'better-auth/api'
-import { createError, defineEventHandler, getHeader, getRequestHeaders, setResponseHeaders, type H3Event } from 'h3'
+import { defineEventHandler, getHeader, getRequestHeaders, send, setResponseHeaders, setResponseStatus, type H3Event } from 'h3'
 import { ZodError } from 'zod'
 import { connect } from '../db/connect'
 import { AccessError } from '../domain/workspaces'
 import { createAuth } from './auth'
 import { localOrigin, sandbox } from './mail'
+import { stagingEnabled } from '../../shared/pilot'
 
 async function initialize() {
   const origin = localOrigin()
-  const db = await connect('local')
+  const db = await connect(stagingEnabled() ? 'staging' : 'local')
   return { db, origin, auth: createAuth(db, sandbox, origin, process.env.BETTER_AUTH_SECRET) }
 }
 
@@ -17,21 +18,31 @@ let context: Promise<Context> | undefined
 let windowStart = 0
 let writes = 0
 
+// Nitro may override the cache policy on thrown 404s. Send a uniform private response instead.
+function rejectRequest(event: H3Event, statusCode: number) {
+  setResponseStatus(event, statusCode)
+  return send(event, JSON.stringify({ statusCode }), 'application/json')
+}
+
 export function localApi<T>(handler: (event: H3Event, context: Context) => Promise<T>, binary = false) {
   return defineEventHandler(async event => {
     setResponseHeaders(event, { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' })
-    if (!import.meta.dev || process.env.APP_ENV !== 'local') throw createError({ statusCode: 404 })
+    if (!(import.meta.dev && process.env.APP_ENV === 'local') && !stagingEnabled()) return rejectRequest(event, 404)
     if (event.method !== 'GET') {
       const type = binary ? 'application/octet-stream' : 'application/json'
-      if (getHeader(event, 'origin') !== localOrigin() || getHeader(event, 'content-type')?.split(';')[0] !== type) {
-        throw createError({ statusCode: 403 })
+      const length = Number(getHeader(event, 'content-length'))
+      if (!Number.isSafeInteger(length) || length < 0 || length > (binary ? 5242880 : 262144)) {
+        return rejectRequest(event, 413)
       }
-      // A single loopback-only developer sandbox shares one request budget.
+      if (getHeader(event, 'origin') !== localOrigin() || getHeader(event, 'content-type')?.split(';')[0] !== type) {
+        return rejectRequest(event, 403)
+      }
+      // Pilot runs as a single process behind a private gateway.
       if (Date.now() - windowStart >= 60000) {
         windowStart = Date.now()
         writes = 0
       }
-      if (++writes > 120) throw createError({ statusCode: 429 })
+      if (++writes > 120) return rejectRequest(event, 429)
     }
     try {
       context ??= initialize().catch(error => {
@@ -40,11 +51,11 @@ export function localApi<T>(handler: (event: H3Event, context: Context) => Promi
       })
       return await handler(event, await context)
     } catch (error) {
-      if (error instanceof AccessError) throw createError({ statusCode: error.status })
-      if ((error as { cause?: { code?: string } })?.cause?.code === '23505') throw createError({ statusCode: 409 })
-      if (error instanceof ZodError || error instanceof SyntaxError) throw createError({ statusCode: 422 })
-      if (error instanceof APIError) throw createError({ statusCode: 400 })
-      throw createError({ statusCode: 503, statusMessage: 'Local service unavailable' })
+      if (error instanceof AccessError) return rejectRequest(event, error.status)
+      if ((error as { cause?: { code?: string } })?.cause?.code === '23505') return rejectRequest(event, 409)
+      if (error instanceof ZodError || error instanceof SyntaxError) return rejectRequest(event, 422)
+      if (error instanceof APIError) return rejectRequest(event, 400)
+      return rejectRequest(event, 503)
     }
   })
 }

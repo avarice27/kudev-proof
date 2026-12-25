@@ -72,6 +72,10 @@ async function upload(phase: Phase, file?: File) {
 </template>
 
 <style scoped>
+.pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 480px) {
+  .pair { grid-template-columns: minmax(0, 1fr); }
+}
 img { border-radius: 8px; width: 100%; height: 140px; object-fit: contain; background: var(--canvas); }
 input::file-selector-button { color: var(--brand); font-weight: 600; padding: 8px; min-height: 44px; cursor: pointer; }
 </style>

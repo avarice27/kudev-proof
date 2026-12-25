@@ -65,7 +65,7 @@ useHead(() => ({
 </script>
 
 <template>
-  <div v-if="development" class="shell" :class="{ public: !links.length }">
+  <div v-if="development || local" class="shell" :class="{ public: !links.length }">
     <header class="rail">
       <div class="logo"><FileCheck2 aria-hidden="true" /> KudevProof</div>
       <strong v-if="!local || (active && route.path !== '/review')" class="company">{{ local ? active?.name : 'Nusa Service Demo' }}</strong>
@@ -82,7 +82,8 @@ useHead(() => ({
     </header>
     <main>
       <div v-if="local" class="notice heading">
-        {{ t('local') }}
+        {{ t(development ? 'local' : 'staging') }}
+        <NuxtLink v-if="route.path !== '/review'" class="text-link" to="/pilot">{{ t('pilot') }}</NuxtLink>
         <button v-if="profile && route.path !== '/review'" class="text-link" :disabled="busy" @click="logout">{{ t('logout') }}</button>
       </div>
       <div v-else class="notice">

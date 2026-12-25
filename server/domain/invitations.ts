@@ -5,6 +5,7 @@ import { invitation, membership, user } from '../db/schema'
 import { createAuth, type Store } from '../services/auth'
 import type { Deliver } from '../services/mail'
 import { AccessError } from './workspaces'
+import { usage } from './usage'
 
 const digest = (token: string) => createHash('sha256').update(token).digest('hex')
 
@@ -25,6 +26,10 @@ export async function redeem(db: Store, token: string, applicant: Applicant, del
       .where(and(eq(invitation.tokenHash, digest(token)), isNull(invitation.usedAt), gt(invitation.expiresAt, sql`now()`)))
       .returning()
     if (!invite) throw new AccessError(410)
+    if (invite.role === 'technician') {
+      const limits = await usage(tx, invite.workspaceId)
+      if (limits && (limits.validUntil <= new Date() || limits.technicians >= limits.seats)) throw new AccessError(402)
+    }
 
     let userId: string
     if ('userId' in applicant) {

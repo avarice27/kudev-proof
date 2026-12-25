@@ -1,0 +1,15 @@
+name: kudev-staging
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: kudev
+      POSTGRES_DB: kudev_staging
+      POSTGRES_PASSWORD: ${STAGING_DB_PASSWORD:?Set a dedicated staging password}
+    ports: ["127.0.0.1:55434:5432"]
+    volumes: ["staging-db:/var/lib/postgresql/data"]
+  mail:
+    image: axllent/mailpit:v1.27.8
+    ports: ["127.0.0.1:11026:1025", "127.0.0.1:18026:8025"]
+volumes:
+  staging-db:
