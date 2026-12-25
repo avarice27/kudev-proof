@@ -4,6 +4,14 @@ import { templateInput, unitCapture } from './operations'
 
 export const maxPhoto = 5 * 1024 * 1024
 export const maxNormalized = 600 * 1024
+
+export function reportDate(timestamp: string, locale: string, timeZone: string) {
+  const format = new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-US', {
+    dateStyle: 'medium', timeStyle: 'short', timeZone,
+  })
+  return format.format(new Date(timestamp)) + ' · ' + timeZone
+}
+
 export const photoInput = z.object({
   visitId: z.uuid(), unitId: z.uuid(), lock: z.int().positive(), phase: z.enum(phases),
   mime: z.enum(['image/jpeg', 'image/webp', 'image/png']), bytes: z.int().positive().max(maxPhoto),

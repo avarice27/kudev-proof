@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { phases } from '#shared/visit'
-import type { GuestReview } from '#shared/reports'
+import { reportDate, type GuestReview } from '#shared/reports'
 
 const { t, setLocale, locale } = useI18n()
 const review = ref<GuestReview>()
@@ -56,7 +56,7 @@ async function submit() {
         <h1>{{ snapshot.settings.title }}</h1>
         <strong>{{ snapshot.client }} · {{ snapshot.site }}</strong>
         <p>{{ snapshot.address }}</p>
-        <p>{{ snapshot.technician }} · {{ new Date(snapshot.completion).toLocaleString(locale, { timeZone: snapshot.zone }) }} · {{ snapshot.zone }}</p>
+        <p>{{ snapshot.technician }} · {{ reportDate(snapshot.completion, locale, snapshot.zone) }}</p>
         <a class="secondary" :href="'/api/guest/pdf?download=yes&id=' + review.id">{{ t('download') }}</a>
       </header>
       <article v-for="unit in snapshot.units" :key="unit.capture.id" class="panel stack">
@@ -74,7 +74,7 @@ async function submit() {
         <p>{{ unit.capture.notes }}</p>
       </article>
       <section v-if="review.receipt" ref="receipt" tabindex="-1">
-        <DecisionReceipt :receipt="review.receipt" />
+        <DecisionReceipt :receipt="review.receipt" :zone="snapshot.zone" />
       </section>
       <form v-else class="panel stack" @submit.prevent="submit">
         <h2>{{ t('decision') }}</h2>

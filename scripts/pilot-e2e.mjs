@@ -91,6 +91,7 @@ try {
   }
   lock = (await api(path, { action: 'submit', draft, lock }, tech.cookie)).lock
   const settings = { visitId, lock, title: 'BAST · Perawatan AC', locale: 'id', summary: true }
+  await request(prefix + 'preview', owner, { ...settings, title: 'AC · 排水' }, 422)
   const start = performance.now()
   const preview = await request(prefix + 'preview', owner, settings)
   const approval = preview.headers.get('x-approval')

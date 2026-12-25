@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { VisitDetail } from '#shared/operations'
-import type { Published } from '#shared/reports'
+import { reportDate, type Published } from '#shared/reports'
 
 const props = defineProps<{ job: VisitDetail, focusPublished: boolean }>()
 const emit = defineEmits<{ refresh: [] }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { active } = useAccount()
 const { read, write, url } = useOperations()
 const { data: reports, error, refresh } = await useAsyncData('history-' + props.job.id, () =>
@@ -48,7 +48,8 @@ async function submit(publish: boolean) {
       preview.value = URL.createObjectURL(result._data!)
     }
   } catch (cause) {
-    failure.value = operationError(cause)
+    const code = operationError(cause)
+    failure.value = code === 'invalid' ? 'invalidPdf' : code
   } finally {
     busy.value = false
   }
@@ -82,8 +83,8 @@ async function submit(publish: boolean) {
         <h2 ref="headings" :data-active="doc.active" tabindex="-1">{{ doc.number }} · v{{ doc.revision }}</h2>
         <a class="secondary" :href="url('reports/' + doc.id)">{{ t('download') }}</a>
       </div>
-      <p>{{ t(doc.active ? 'published' : 'superseded') }} · {{ new Date(doc.publishedAt).toLocaleString() }}</p>
-      <DecisionReceipt v-if="doc.receipt" :receipt="doc.receipt" />
+      <p>{{ t(doc.active ? 'published' : 'superseded') }} · {{ reportDate(doc.publishedAt, locale, active!.timeZone) }}</p>
+      <DecisionReceipt v-if="doc.receipt" :receipt="doc.receipt" :zone="active!.timeZone" />
       <small v-else class="muted break-all">SHA-256 · {{ doc.sha256 }}</small>
       <ShareReport v-if="doc.active" :doc="doc" @changed="refresh()" @revised="emit('refresh')" />
     </article>

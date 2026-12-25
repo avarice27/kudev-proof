@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import type { Published } from '#shared/reports'
+import { reportDate, type Published } from '#shared/reports'
 
 const props = defineProps<{ doc: Published }>()
 const emit = defineEmits<{ changed: [], revised: [] }>()
 const { write } = useOperations()
+const { active } = useAccount()
 const { t, locale } = useI18n()
 const reason = ref(props.doc.receipt?.decision === 'correction_requested' ? props.doc.receipt.note : '')
 const link = ref('')
@@ -44,7 +45,7 @@ async function copy(message: boolean) {
 
 <template>
   <fieldset :disabled="busy" class="stack">
-    <p v-if="doc.expires">{{ t('expires') }} · {{ new Date(doc.expires).toLocaleString(locale) }}</p>
+    <p v-if="doc.expires">{{ t('expires') }} · {{ reportDate(doc.expires, locale, active!.timeZone) }}</p>
     <div class="row-actions">
       <button class="secondary" @click="manage('share')">{{ t(doc.expires ? 'replaceLink' : 'share') }}</button>
       <button v-if="doc.expires" class="text-link" @click="manage('revoke')">{{ t('revoke') }}</button>
