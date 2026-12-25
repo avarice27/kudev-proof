@@ -46,7 +46,7 @@ const demoLinks = [
 ]
 const links = computed(() => {
   if (!local.value) return demoLinks
-  if (!profile.value) return []
+  if (!profile.value || route.path === '/review') return []
   const items = [{ label: 'workspaceLabel', to: '/app', icon: Building2 }]
   if (active.value) items.push({ label: 'jobs', to: '/app/jobs', icon: ClipboardList })
   if (active.value && allows(active.value.role, 'review')) {
@@ -68,7 +68,7 @@ useHead(() => ({
   <div v-if="development" class="shell" :class="{ public: !links.length }">
     <header class="rail">
       <div class="logo"><FileCheck2 aria-hidden="true" /> KudevProof</div>
-      <strong v-if="!local || active" class="company">{{ local ? active?.name : 'Nusa Service Demo' }}</strong>
+      <strong v-if="!local || (active && route.path !== '/review')" class="company">{{ local ? active?.name : 'Nusa Service Demo' }}</strong>
       <nav v-if="links.length">
         <NuxtLink
           v-for="link in links" :key="link.to" :to="link.to"
@@ -83,7 +83,7 @@ useHead(() => ({
     <main>
       <div v-if="local" class="notice heading">
         {{ t('local') }}
-        <button v-if="profile" class="text-link" :disabled="busy" @click="logout">{{ t('logout') }}</button>
+        <button v-if="profile && route.path !== '/review'" class="text-link" :disabled="busy" @click="logout">{{ t('logout') }}</button>
       </div>
       <div v-else class="notice">
         <strong>{{ t('demo') }}</strong> {{ t('warning') }}

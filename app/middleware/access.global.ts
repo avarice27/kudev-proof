@@ -10,7 +10,7 @@ export default defineNuxtRouteMiddleware(async to => {
     }
     return
   }
-  if (['/login', '/reset', '/verify'].includes(to.path)) return
+  if (['/login', '/reset', '/verify', '/review'].includes(to.path)) return
   const { refresh, profile, active } = useAccount()
   await refresh()
   if (to.path === '/invite') return

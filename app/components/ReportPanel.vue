@@ -76,7 +76,9 @@ async function submit(publish: boolean) {
         <a class="secondary" :href="url('reports/' + doc.id)">{{ t('download') }}</a>
       </div>
       <p>{{ t(doc.active ? 'published' : 'superseded') }} · {{ new Date(doc.publishedAt).toLocaleString() }}</p>
-      <small class="muted">SHA-256 · {{ doc.sha256 }}</small>
+      <DecisionReceipt v-if="doc.receipt" :receipt="doc.receipt" />
+      <small v-else class="muted break-all">SHA-256 · {{ doc.sha256 }}</small>
+      <ShareReport v-if="doc.active" :doc="doc" @changed="refresh()" @revised="emit('refresh')" />
     </article>
   </section>
 </template>

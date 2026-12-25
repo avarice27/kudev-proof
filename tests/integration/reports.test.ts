@@ -4,7 +4,8 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator'
 import sharp from 'sharp'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { connect, type Database } from '../../server/db/connect'
-import { membership, plan, user, workspace } from '../../server/db/schema'
+import { guestLink, membership, plan, user, workspace } from '../../server/db/schema'
+import { authorizeGuest, decide, exchange, manageLink } from '../../server/domain/guests'
 import { saveRecord } from '../../server/domain/directory'
 import { appendTemplate, changeVisit, createVisit, visitDetail } from '../../server/domain/visits'
 import { finishPhoto, normalize, readPhoto, reservePhoto } from '../../server/domain/photos'
@@ -85,4 +86,43 @@ it('requires verified pairs, enforces quotas and publishes one stable artifact a
   await appendTemplate(db, manager, { version: 1, title: 'Edited', checks: ['filter'], requireNotes: true })
   expect((await download(db, manager, retry.id)).data.equals(original.data)).toBe(true)
   expect(await history(db, manager, visitId)).toHaveLength(1)
+  await expect(manageLink(db, foreign, first.id, 'share')).rejects.toMatchObject({ status: 404 })
+  await expect(manageLink(db, tech, first.id, 'share')).rejects.toMatchObject({ status: 403 })
+  await expect(exchange(db, 'invalid')).rejects.toMatchObject({ status: 404 })
+  const share = () => transact(tx => manageLink(tx, manager, first.id, 'share'))
+  const expired = await share()
+  const stale = await exchange(db, expired.token!)
+  await db.update(guestLink).set({ expires: new Date(0) }).where(eq(guestLink.reportId, first.id))
+  await expect(exchange(db, expired.token!)).rejects.toMatchObject({ status: 404 })
+  await expect(authorizeGuest(db, stale)).rejects.toMatchObject({ status: 404 })
+  const revoked = await share()
+  const session = await exchange(db, revoked.token!)
+  await transact(tx => manageLink(tx, manager, first.id, 'revoke'))
+  await expect(authorizeGuest(db, session)).rejects.toMatchObject({ status: 404 })
+  const link = await share()
+  const a = await exchange(db, link.token!)
+  const b = await exchange(db, link.token!)
+  await expect(authorizeGuest(db, a, randomUUID())).rejects.toMatchObject({ status: 404 })
+  const correction = {
+    reportId: first.id, consent: true as const, name: 'Demo', role: '', note: 'Check drain',
+    decision: 'correction_requested' as const,
+  }
+  const [left, right] = await Promise.all([a, b].map(key => db.transaction(tx => decide(tx, key, correction))))
+  expect(left!.receipt).toEqual(right!.receipt)
+  expect(left!.receipt?.sha256).toBe((await history(db, manager, visitId))[0]!.sha256)
+  await expect(decide(db, b, { ...correction, decision: 'acknowledged' })).rejects.toMatchObject({ status: 409 })
+  await transact(tx => manageLink(tx, manager, first.id, 'revise', correction.note))
+  await expect(authorizeGuest(db, a)).rejects.toMatchObject({ status: 404 })
+  await db.transaction(tx => changeVisit(tx, tech, visitId, { action: 'save', lock: 7, draft }))
+  await db.transaction(tx => changeVisit(tx, tech, visitId, { action: 'submit', lock: 8, draft }))
+  const revised = { ...settings, lock: 9 }
+  const second = await publish(transact, revised, (await preview(db, manager, revised)).approval)
+  const fresh = await transact(tx => manageLink(tx, manager, second.id, 'share'))
+  const guest = await exchange(db, fresh.token!)
+  await db.transaction(tx => decide(tx, guest, { ...correction, reportId: second.id, decision: 'acknowledged', note: '' }))
+  expect(await history(db, manager, visitId)).toMatchObject([
+    { revision: 2, active: true, receipt: { decision: 'acknowledged' } },
+    { revision: 1, active: false, receipt: { decision: 'correction_requested' } },
+  ])
+  expect((await download(db, manager, first.id)).data.equals(original.data)).toBe(true)
 }, 20000)
