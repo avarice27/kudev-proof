@@ -4,7 +4,14 @@ import sharp from 'sharp'
 import { expect, it } from 'vitest'
 import { renderPdf } from '../../server/services/pdf'
 import { normalize } from '../../server/domain/photos'
-import { snapshotSchema } from '../../shared/reports'
+import { reportDate, snapshotSchema } from '../../shared/reports'
+
+it('displays a Jakarta receipt after the local date boundary', () => {
+  const local = reportDate('2026-12-25T17:15:00Z', 'en', 'Asia/Jakarta')
+  expect(local).toContain('Dec 26, 2026')
+  expect(local).toContain('12:15')
+  expect(local).toContain('Asia/Jakarta')
+})
 
 it('rejects malformed or mislabeled photos and strips location metadata on conversion', async () => {
   const png = await sharp({ create: { width: 2000, height: 100, channels: 3, background: 'red' } }).withMetadata().png().toBuffer()
@@ -40,4 +47,6 @@ it.each(['id', 'en'])('renders bounded A4 pages with 20 long unit records in %s'
   expect(pdf.getPageCount()).toBeLessThanOrEqual(40)
   expect(pdf.getPage(0).getWidth()).toBeCloseTo(595.28, 1)
   expect(pdf.getTitle()).toBe('Laporan Pekerjaan')
+  snapshot.units[0]!.capture.notes = 'AC · 排水'
+  await expect(renderPdf(snapshot, new Map([[before, data], [after, data]]))).rejects.toMatchObject({ status: 422 })
 }, 30000)

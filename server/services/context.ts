@@ -6,6 +6,7 @@ import { AccessError } from '../domain/workspaces'
 import { createAuth } from './auth'
 import { localOrigin, sandbox } from './mail'
 import { stagingEnabled } from '../../shared/pilot'
+import { withinBudget } from './budget'
 
 async function initialize() {
   const origin = localOrigin()
@@ -15,8 +16,6 @@ async function initialize() {
 
 type Context = Awaited<ReturnType<typeof initialize>>
 let context: Promise<Context> | undefined
-let windowStart = 0
-let writes = 0
 
 // Nitro may override the cache policy on thrown 404s. Send a uniform private response instead.
 function rejectRequest(event: H3Event, statusCode: number) {
@@ -37,13 +36,8 @@ export function localApi<T>(handler: (event: H3Event, context: Context) => Promi
       if (getHeader(event, 'origin') !== localOrigin() || getHeader(event, 'content-type')?.split(';')[0] !== type) {
         return rejectRequest(event, 403)
       }
-      // Pilot runs as a single process behind a private gateway.
-      if (Date.now() - windowStart >= 60000) {
-        windowStart = Date.now()
-        writes = 0
-      }
-      if (++writes > 120) return rejectRequest(event, 429)
     }
+    if (!withinBudget(event)) return rejectRequest(event, 429)
     try {
       context ??= initialize().catch(error => {
         context = undefined
