@@ -15,6 +15,13 @@
       "when": 1798174248890,
       "tag": "0001_careful_wonder_man",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798218855220,
+      "tag": "0002_long_wallflower",
+      "breakpoints": true
     }
   ]
 }

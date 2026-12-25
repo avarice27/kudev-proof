@@ -3,7 +3,7 @@ import { inArray, eq } from 'drizzle-orm'
 import { migrate } from 'drizzle-orm/node-postgres/migrator'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { connect, type Database } from '../../server/db/connect'
-import { membership, user, visitEvent, workspace } from '../../server/db/schema'
+import { membership, photo, user, visitEvent, workspace } from '../../server/db/schema'
 import { directory, saveRecord } from '../../server/domain/directory'
 import { appendTemplate, changeVisit, createVisit, listVisits, visitDetail } from '../../server/domain/visits'
 import type { Actor } from '../../server/domain/workspaces'
@@ -78,6 +78,12 @@ it('pins templates, serializes competing drafts and validates the correction loo
   await expect(visitDetail(db, foreign, id)).rejects.toMatchObject({ status: 404 })
   await expect(visitDetail(db, other, id)).rejects.toMatchObject({ status: 404 })
   const capture = initial.units[0]!.capture
+  for (const phase of ['before', 'after'] as const) {
+    await db.insert(photo).values({
+      workspaceId, visitId: id, unitId: unit.id, actorId: tech.userId, phase, lock: 2,
+      mime: 'image/jpeg', originalSize: 1, expires: new Date(), data: Buffer.from([1]), active: true,
+    })
+  }
   const draft = { units: [capture], arrival: plannedAt, completion: plannedAt }
   const save = { action: 'save' as const, lock: 2, draft }
   await expect(change(other, save)).rejects.toMatchObject({ status: 404 })

@@ -1,4 +1,6 @@
-import { boolean, foreignKey, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
+import { sql } from 'drizzle-orm'
+import { boolean, customType, foreignKey, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import type { Snapshot, Decision } from '../../shared/reports'
 import { states, type Capture, type Template } from '../../shared/operations'
 import { roles, timeZones } from '../../shared/access'
 
@@ -164,3 +166,61 @@ export const visitEvent = pgTable('visit_event', {
   unique().on(t.workspaceId, t.visitId, t.version),
   foreignKey({ columns: [t.workspaceId, t.visitId], foreignColumns: [visit.workspaceId, visit.id] }),
 ])
+
+// Private pilot storage. Committing bytes and their reference together prevents orphan artifacts.
+const binary = customType<{ data: Buffer }>({ dataType: () => 'bytea' })
+const visitRef = () => uuid('visit_id').notNull()
+const actorRef = () => uuid('actor_id').notNull().references(() => user.id)
+export const plan = pgTable('plan', {
+  workspaceId: workspaceId().primaryKey(),
+  validUntil: instant('valid_until').notNull(),
+  reportLimit: integer('report_limit').notNull(),
+  byteLimit: integer('byte_limit').notNull(),
+  sequence: integer('sequence').notNull().default(0),
+})
+export const photo = pgTable('photo', {
+  id: id(), workspaceId: workspaceId(), visitId: visitRef(), actorId: actorRef(),
+  unitId: uuid('unit_id').notNull(), phase: text('phase', { enum: ['before', 'after'] }).notNull(),
+  lock: integer('lock_version').notNull(), mime: text('mime').notNull(),
+  originalSize: integer('original_size').notNull(), expires: instant('expires').notNull(),
+  data: binary('data'), size: integer('size').notNull().default(0),
+  active: boolean('active').notNull().default(false),
+}, t => [
+  foreignKey({ columns: [t.workspaceId, t.visitId, t.unitId], foreignColumns: [visitUnit.workspaceId, visitUnit.visitId, visitUnit.unitId] }),
+  uniqueIndex('current_photo').on(t.workspaceId, t.visitId, t.unitId, t.phase).where(sql`${t.active}`),
+])
+export const report = pgTable('report', {
+  id: id(), workspaceId: workspaceId(), visitId: visitRef(), actorId: actorRef(),
+  lock: integer('lock_version').notNull(), number: text('number').notNull(),
+  revision: integer('revision').notNull(), snapshot: jsonb('snapshot').$type<Snapshot>().notNull(),
+  artifact: binary('artifact'), sha256: text('sha256'), size: integer('size').notNull().default(0),
+  active: boolean('active').notNull().default(false), publishedAt: instant('published_at'),
+}, t => [
+  unique().on(t.workspaceId, t.id), unique().on(t.workspaceId, t.number),
+  unique().on(t.workspaceId, t.visitId, t.lock),
+  uniqueIndex('active_report').on(t.workspaceId, t.visitId).where(sql`${t.active}`),
+  foreignKey({ columns: [t.workspaceId, t.visitId], foreignColumns: [visit.workspaceId, visit.id] }),
+])
+export const guestLink = pgTable('guest_link', {
+  id: id(), workspaceId: workspaceId(), actorId: actorRef(), reportId: uuid('report_id').notNull(),
+  digest: text('digest').notNull().unique(), expires: instant('expires').notNull(),
+  revoked: instant('revoked'), createdAt: instant('created_at').defaultNow().notNull(),
+}, t => [
+  unique().on(t.workspaceId, t.reportId, t.id),
+  foreignKey({ columns: [t.workspaceId, t.reportId], foreignColumns: [report.workspaceId, report.id] }),
+])
+export const guestSession = pgTable('guest_session', {
+  digest: text('digest').primaryKey(), linkId: uuid('link_id').notNull().references(() => guestLink.id, { onDelete: 'cascade' }),
+  expires: instant('expires').notNull(),
+})
+export const receipt = pgTable('receipt', {
+  workspaceId: workspaceId(), reportId: uuid('report_id').primaryKey(), linkId: uuid('link_id').notNull(),
+  decision: jsonb('decision').$type<Decision>().notNull(), sha256: text('sha256').notNull(),
+  decidedAt: instant('decided_at').defaultNow().notNull(),
+}, t => [
+  foreignKey({ columns: [t.workspaceId, t.reportId, t.linkId], foreignColumns: [guestLink.workspaceId, guestLink.reportId, guestLink.id] }),
+])
+export const activity = pgTable('activity', {
+  id: id(), workspaceId: workspaceId(), actorId: actorRef(), action: text('action').notNull(),
+  reference: uuid('reference').notNull(), createdAt: instant('created_at').defaultNow().notNull(),
+})

@@ -1,4 +1,11 @@
 {
+  "published": "Diterbitkan",
+  "quota": "Batas pilot tercapai atau paket kedaluwarsa. Hubungi pemilik ruang kerja.",
+  "badPhoto": "Pilih JPEG, PNG atau WebP hingga 5 MB dan 24 MP.",
+  "photoRequired": "Foto wajib · maks 5 MB",
+  "uploading": "Mengunggah…",
+  "processing": "Menyimpan foto terverifikasi…",
+  "replace": "Ganti",
   "clients": "Klien",
   "site": "Lokasi",
   "sites": "Lokasi",

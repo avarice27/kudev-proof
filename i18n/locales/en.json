@@ -1,4 +1,11 @@
 {
+  "published": "Published",
+  "quota": "Pilot limit reached or plan expired. Contact the workspace owner.",
+  "badPhoto": "Choose a valid JPEG, PNG or WebP up to 5 MB and 24 MP.",
+  "photoRequired": "Required photo · 5 MB max",
+  "uploading": "Uploading…",
+  "processing": "Saving verified photo…",
+  "replace": "Replace",
   "clients": "Clients",
   "site": "Site",
   "sites": "Sites",

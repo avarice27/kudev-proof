@@ -24,7 +24,7 @@ export type CatalogRow = { id: string, name: string, detail: string, archived: b
 export type CatalogQuery = z.infer<typeof catalogQuery>
 export type Page<T> = { rows: T[], more: boolean }
 
-export const states = ['draft', 'assigned', 'in_progress', 'submitted', 'changes_requested', 'cancelled'] as const
+export const states = ['draft', 'assigned', 'in_progress', 'submitted', 'changes_requested', 'cancelled', 'published'] as const
 export type VisitState = typeof states[number]
 export interface VisitSummary {
   id: string
@@ -40,7 +40,7 @@ export interface VisitDetail extends VisitSummary {
   address: string
   config: Template
   staff: { id: string, name: string }[]
-  units: { name: string, room: string, capture: Capture }[]
+  units: { name: string, room: string, capture: Capture, photos: Partial<Record<'before' | 'after', string>> }[]
   reason?: string
   arrival: string | null
   completion: string | null

@@ -17,12 +17,13 @@ let context: Promise<Context> | undefined
 let windowStart = 0
 let writes = 0
 
-export function localApi<T>(handler: (event: H3Event, context: Context) => Promise<T>) {
+export function localApi<T>(handler: (event: H3Event, context: Context) => Promise<T>, binary = false) {
   return defineEventHandler(async event => {
     setResponseHeaders(event, { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' })
     if (!import.meta.dev || process.env.APP_ENV !== 'local') throw createError({ statusCode: 404 })
     if (event.method !== 'GET') {
-      if (getHeader(event, 'origin') !== localOrigin() || !getHeader(event, 'content-type')?.startsWith('application/json')) {
+      const type = binary ? 'application/octet-stream' : 'application/json'
+      if (getHeader(event, 'origin') !== localOrigin() || getHeader(event, 'content-type')?.split(';')[0] !== type) {
         throw createError({ statusCode: 403 })
       }
       // A single loopback-only developer sandbox shares one request budget.
@@ -30,7 +31,7 @@ export function localApi<T>(handler: (event: H3Event, context: Context) => Promi
         windowStart = Date.now()
         writes = 0
       }
-      if (++writes > 40) throw createError({ statusCode: 429 })
+      if (++writes > 120) throw createError({ statusCode: 429 })
     }
     try {
       context ??= initialize().catch(error => {
