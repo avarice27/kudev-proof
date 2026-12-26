@@ -3,7 +3,7 @@ import { allows } from '#shared/access'
 export default defineNuxtRouteMiddleware(async to => {
   const local = useLocalMode()
   if (!import.meta.dev && !local.value) return
-  if (to.path === '/pilot') return
+  if (to.path === '/pilot') return useProductionMode().value ? navigateTo('/login') : undefined
   if (to.path === '/') return navigateTo(local.value ? '/app' : '/app/visits', { replace: true })
   if (!local.value) {
     if (!to.path.startsWith('/app/visits') && !to.path.startsWith('/app/reports') && to.path !== '/app/settings') {

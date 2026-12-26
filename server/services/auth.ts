@@ -7,7 +7,7 @@ import type { Deliver } from './mail'
 export type Store = Pick<Database, 'select' | 'insert' | 'update' | 'delete' | 'transaction' | 'query'>
 
 export function createAuth(db: Store, deliver: Deliver, origin: string, secret?: string) {
-  if (!secret || secret.length < 32) throw new Error('Missing local authentication secret')
+  if (!secret || secret.length < 32) throw new Error('Missing authentication secret')
   return betterAuth({
     secret,
     baseURL: origin,

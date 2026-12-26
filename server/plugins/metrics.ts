@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { stagingEnabled } from '../../shared/pilot'
 
 export default defineNitroPlugin(nitro => {
-  if (!stagingEnabled()) return
+  if (!stagingEnabled() && process.env.APP_ENV !== 'production') return
   nitro.hooks.hook('request', event => {
     event.context.started = performance.now()
     event.context.requestId = randomUUID()

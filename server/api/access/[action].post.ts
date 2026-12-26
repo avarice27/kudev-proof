@@ -3,7 +3,7 @@ import { registration } from '../../../shared/access'
 import { AccessError } from '../../domain/workspaces'
 import { redeem } from '../../domain/invitations'
 import { currentUser, localApi, sessionHeaders } from '../../services/context'
-import { sandbox } from '../../services/mail'
+import { deliver } from '../../services/mail'
 
 const token = z.string().min(1).max(2048)
 const email = z.email().max(254).toLowerCase()
@@ -18,13 +18,13 @@ export default localApi(async (event, context) => {
   switch (action) {
     case 'register': {
       const { token, ...applicant } = registration.parse(body)
-      await redeem(db, token, applicant, sandbox, origin, process.env.BETTER_AUTH_SECRET)
+      await redeem(db, token, applicant, deliver, origin, process.env.BETTER_AUTH_SECRET)
       break
     }
     case 'accept': {
       const user = await currentUser(event, context)
       const { token } = registration.pick({ token: true }).parse(body)
-      await redeem(db, token, { email: user.email, userId: user.id }, sandbox, origin)
+      await redeem(db, token, { email: user.email, userId: user.id }, deliver, origin)
       break
     }
     case 'verify':

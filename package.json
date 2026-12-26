@@ -12,6 +12,8 @@
     "pilot:plan": "tsx --env-file-if-exists=.env scripts/plan.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file=.env scripts/migrate.ts",
+    "release:migrate": "tsx scripts/release-migrate.ts",
+    "release:invite": "tsx scripts/release-invite.ts",
     "db:seed:demo": "tsx --env-file=.env scripts/seed.ts",
     "test:integration": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --no-file-parallelism tests/integration",
     "dev": "nuxt dev",

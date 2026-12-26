@@ -2,6 +2,7 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   telemetry: false,
   nitro: {
+    vercel: { functions: { maxDuration: 60 } },
     externals: {
       traceInclude: ['@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff'],
     },

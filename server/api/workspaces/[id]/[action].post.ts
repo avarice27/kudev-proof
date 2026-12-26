@@ -5,7 +5,7 @@ import { workspace } from '../../../db/schema'
 import { issueInvite } from '../../../domain/invitations'
 import { requireRole } from '../../../domain/workspaces'
 import { currentUser, localApi } from '../../../services/context'
-import { sandbox } from '../../../services/mail'
+import { deliver } from '../../../services/mail'
 
 export default localApi(async (event, context) => {
   const user = await currentUser(event, context)
@@ -16,7 +16,7 @@ export default localApi(async (event, context) => {
     await requireRole(tx, user.id, id, action)
     if (action === 'team') {
       const { email, role } = invitationInput.parse(body)
-      await issueInvite(tx, sandbox, id, email, role)
+      await issueInvite(tx, deliver, id, email, role)
     } else {
       await tx.update(workspace).set(preferences.parse(body)).where(eq(workspace.id, id))
     }

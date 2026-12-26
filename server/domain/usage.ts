@@ -14,7 +14,7 @@ export async function usage(db: Store, workspaceId: string) {
   period.setUTCHours(0, 0, 0, 0)
   const [images] = await db.select({ size: sum(photo.size) }).from(photo).where(eq(photo.workspaceId, workspaceId))
   const [pending] = await db.select({ total: count() }).from(photo).where(and(
-    eq(photo.workspaceId, workspaceId), isNull(photo.data), gt(photo.expires, new Date()),
+    eq(photo.workspaceId, workspaceId), isNull(photo.data), isNull(photo.sha256), gt(photo.expires, new Date()),
   ))
   const [documents] = await db.select({ size: sum(report.size) }).from(report).where(eq(report.workspaceId, workspaceId))
   const [monthly] = await db.select({ total: count() }).from(report).where(and(

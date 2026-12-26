@@ -1,5 +1,9 @@
 # KudevProof
 
+See the [manual production release guide](docs/production.md) for Vercel, Neon,
+private Cloudflare R2 storage, SMTP and rollback. Local builds default to
+disabled mode. The production configuration requires a separate release.
+
 ## M3–M5 · Private reports and fictional pilot
 
 Use Node 24, npm 11 and the M1 local setup below. Migrations 0002–0003 add
