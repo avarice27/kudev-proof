@@ -167,7 +167,13 @@ export const visitEvent = pgTable('visit_event', {
   foreignKey({ columns: [t.workspaceId, t.visitId], foreignColumns: [visit.workspaceId, visit.id] }),
 ])
 
-// Private pilot storage. Committing bytes and their reference together prevents orphan artifacts.
+export const requestBudget = pgTable('request_budget', {
+  key: text('key').primaryKey(),
+  minute: integer('minute').notNull(),
+  used: integer('used').notNull(),
+}, t => [index('request_budget_minute').on(t.minute)])
+
+// Local and staging store bytes inline. Production stores an immutable digest reference.
 const binary = customType<{ data: Buffer }>({ dataType: () => 'bytea' })
 const visitRef = () => uuid('visit_id').notNull()
 const actorRef = () => uuid('actor_id').notNull().references(() => user.id)
@@ -184,7 +190,7 @@ export const photo = pgTable('photo', {
   unitId: uuid('unit_id').notNull(), phase: text('phase', { enum: ['before', 'after'] }).notNull(),
   lock: integer('lock_version').notNull(), mime: text('mime').notNull(),
   originalSize: integer('original_size').notNull(), expires: instant('expires').notNull(),
-  data: binary('data'), size: integer('size').notNull().default(0),
+  data: binary('data'), sha256: text('sha256'), size: integer('size').notNull().default(0),
   active: boolean('active').notNull().default(false),
 }, t => [
   foreignKey({ columns: [t.workspaceId, t.visitId, t.unitId], foreignColumns: [visitUnit.workspaceId, visitUnit.visitId, visitUnit.unitId] }),

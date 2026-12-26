@@ -3,6 +3,7 @@ import { Building2, ClipboardList, FileCheck2, Files, Settings2, Users } from '@
 import { allows } from '#shared/access'
 
 const development = import.meta.dev
+const production = useProductionMode()
 const local = useLocalMode()
 const { profile, selected, active } = useAccount()
 const { t, locale, setLocale } = useI18n()
@@ -81,12 +82,12 @@ useHead(() => ({
       <LanguagePicker />
     </header>
     <main>
-      <div v-if="local" class="notice heading">
-        {{ t(development ? 'local' : 'staging') }}
-        <NuxtLink v-if="route.path !== '/review'" class="text-link" to="/pilot">{{ t('pilot') }}</NuxtLink>
+      <div v-if="local && (!production || (profile && route.path !== '/review'))" class="notice heading">
+        <template v-if="!production">{{ t(development ? 'local' : 'staging') }}</template>
+        <NuxtLink v-if="!production && route.path !== '/review'" class="text-link" to="/pilot">{{ t('pilot') }}</NuxtLink>
         <button v-if="profile && route.path !== '/review'" class="text-link" :disabled="busy" @click="logout">{{ t('logout') }}</button>
       </div>
-      <div v-else class="notice">
+      <div v-else-if="!local" class="notice">
         <strong>{{ t('demo') }}</strong> {{ t('warning') }}
       </div>
       <p v-if="failed" role="alert" class="issue">{{ t('failed') }}</p>
