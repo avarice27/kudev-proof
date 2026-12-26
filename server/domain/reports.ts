@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { and, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 import { missingFields } from '../../shared/operations'
@@ -6,11 +5,13 @@ import { snapshotSchema, type PublishInput, type Snapshot } from '../../shared/r
 import { guestLink, photo, plan, receipt, report, visit, visitEvent, workspace } from '../db/schema'
 import type { Store } from '../services/auth'
 import { renderPdf } from '../services/pdf'
+import { hash, loadMedia, storeMedia } from '../services/media'
+import { photoFields } from './photos'
 import { requireCapacity } from './usage'
 import { visitDetail } from './visits'
 import { AccessError, type Actor } from './workspaces'
 
-export const hash = (data: string | Buffer) => createHash('sha256').update(data).digest('hex')
+export { hash }
 
 export async function lockVisit(db: Store, actor: Actor, id: string) {
   if (actor.role === 'technician') throw new AccessError(403)
@@ -39,11 +40,17 @@ async function snapshotFor(db: Store, actor: Actor, settings: PublishInput) {
 
 async function images(db: Store, workspaceId: string, snapshot: Snapshot) {
   const ids = snapshot.units.flatMap(unit => Object.values(unit.photos))
-  const rows = await db.select({ id: photo.id, data: photo.data }).from(photo).where(and(
+  const rows = await db.select(photoFields).from(photo).where(and(
     eq(photo.workspaceId, workspaceId), eq(photo.visitId, snapshot.settings.visitId), inArray(photo.id, ids),
   ))
-  if (rows.length !== ids.length || rows.some(row => !row.data)) throw new AccessError(422)
-  return new Map(rows.map(row => [row.id, row.data!]))
+  if (rows.length !== ids.length || rows.some(row => !row.data && !row.sha256)) throw new AccessError(422)
+  const photos = new Map<string, Buffer>()
+  for (let start = 0; start < rows.length; start += 6) {
+    await Promise.all(rows.slice(start, start + 6).map(async row => {
+      photos.set(row.id, await loadMedia('photo', row))
+    }))
+  }
+  return photos
 }
 
 export async function preview(db: Store, actor: Actor, input: PublishInput) {
@@ -91,8 +98,9 @@ export async function commitReport(db: Store, actor: Actor, id: string, input: P
   if (reservation.published) return { id }
   if (job.lock !== input.lock || job.state !== 'submitted') throw new AccessError(409)
   await requireCapacity(db, workspaceId, artifact.length, true)
+  const stored = await storeMedia('report', workspaceId, id, artifact)
   await db.update(report).set({
-    artifact, sha256: hash(artifact), publishedAt: new Date(), active: true, size: artifact.length,
+    artifact: stored.data, sha256: stored.sha256, publishedAt: new Date(), active: true, size: artifact.length,
   }).where(eq(report.id, id))
   await db.update(visit).set({ state: 'published', lock: job.lock + 1 }).where(eq(visit.id, job.id))
   await db.insert(visitEvent).values({
@@ -124,10 +132,15 @@ export async function history(db: Store, actor: Actor, visitId: string) {
   }))
 }
 
+export const reportFields = {
+  id: report.id, workspaceId: report.workspaceId, number: report.number,
+  data: report.artifact, sha256: report.sha256, size: report.size,
+}
+
 export async function download(db: Store, actor: Actor, id: string) {
   if (actor.role === 'technician') throw new AccessError(403)
-  const [row] = await db.select({ number: report.number, data: report.artifact }).from(report)
+  const [row] = await db.select(reportFields).from(report)
     .where(and(eq(report.workspaceId, actor.workspaceId), eq(report.id, id), isNotNull(report.publishedAt)))
-  if (!row?.data) throw new AccessError(404)
-  return { number: row.number, data: row.data }
+  if (!row) throw new AccessError(404)
+  return { number: row.number, data: await loadMedia('report', row) }
 }

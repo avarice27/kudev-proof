@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { eq, inArray } from 'drizzle-orm'
 import { migrate } from 'drizzle-orm/node-postgres/migrator'
 import sharp from 'sharp'
-import { afterAll, beforeAll, expect, it } from 'vitest'
+import { afterAll, beforeAll, expect, it, vi } from 'vitest'
+import { consumeBudget } from '../../server/services/budget'
 import { connect, type Database } from '../../server/db/connect'
 import { guestLink, membership, plan, user, workspace } from '../../server/db/schema'
 import { authorizeGuest, decide, exchange, manageLink } from '../../server/domain/guests'
@@ -24,6 +25,27 @@ let db: Database
 const transact = <T>(run: (tx: Store, actor: Actor) => Promise<T>) => db.transaction(tx => run(tx, manager))
 let visitId: string
 let unitId: string
+
+it('shares one atomic authentication limit across concurrent server instances', async () => {
+  vi.stubEnv('BETTER_AUTH_SECRET', randomUUID())
+  const second = await connect('test')
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now())
+  try {
+    const peer = randomUUID()
+    const results = await Promise.all(Array.from({ length: 20 }, (_, index) =>
+      consumeBudget(index % 2 ? db : second, 'auth', peer)))
+    expect(results.filter(Boolean)).toHaveLength(15)
+    expect(await consumeBudget(second, 'exchange', peer)).toBe(true)
+    expect(await consumeBudget(second, 'auth', randomUUID())).toBe(true)
+    clock.mockReturnValue(Date.now() + 60000)
+    expect(await consumeBudget(second, 'auth', peer)).toBe(true)
+  } finally {
+    clock.mockRestore()
+    vi.unstubAllEnvs()
+    await second.$client.end()
+  }
+})
+
 beforeAll(async () => {
   db = await connect('test')
   await migrate(db, { migrationsFolder: 'server/db/migrations' })

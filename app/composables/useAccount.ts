@@ -14,8 +14,13 @@ interface Profile {
   workspaces: Workspace[]
 }
 
+export function useProductionMode() {
+  return useState('production', () => import.meta.server && useRequestEvent()?.context.production === true)
+}
+
 export function useLocalMode() {
-  return useState('local-auth', () => import.meta.server && ((import.meta.dev && process.env.APP_ENV === 'local') || stagingEnabled()))
+  const production = useProductionMode()
+  return useState('local-auth', () => import.meta.server && (production.value || (import.meta.dev && process.env.APP_ENV === 'local') || stagingEnabled()))
 }
 
 export function useAccount() {

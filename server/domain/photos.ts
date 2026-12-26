@@ -3,6 +3,7 @@ import sharp from 'sharp'
 import { maxNormalized, type PhotoInput } from '../../shared/reports'
 import { photo, visit, visitEvent, visitUnit } from '../db/schema'
 import type { Store } from '../services/auth'
+import { loadMedia, storeMedia } from '../services/media'
 import { requireCapacity } from './usage'
 import { AccessError, type Actor } from './workspaces'
 
@@ -49,7 +50,7 @@ export async function reservePhoto(db: Store, actor: Actor, input: PhotoInput) {
 export async function pendingPhoto(db: Store, actor: Actor, id: string) {
   if (actor.role !== 'technician') throw new AccessError(403)
   const [row] = await db.select().from(photo).where(and(eq(photo.workspaceId, actor.workspaceId),
-    eq(photo.actorId, actor.userId), eq(photo.id, id), isNull(photo.data), gt(photo.expires, new Date())))
+    eq(photo.actorId, actor.userId), eq(photo.id, id), isNull(photo.data), isNull(photo.sha256), gt(photo.expires, new Date())))
   if (!row) throw new AccessError(404)
   await editable(db, actor, row.visitId, row.lock)
   return row
@@ -60,16 +61,19 @@ export async function finishPhoto(db: Store, actor: Actor, id: string, jpeg: Buf
   await requireCapacity(db, workspaceId, 0)
   await db.update(photo).set({ active: false }).where(and(eq(photo.workspaceId, workspaceId),
     eq(photo.visitId, visitId), eq(photo.unitId, unitId), eq(photo.phase, phase), eq(photo.active, true)))
-  await db.update(photo).set({ data: jpeg, size: jpeg.length, active: true }).where(eq(photo.id, id))
+  const stored = await storeMedia('photo', workspaceId, id, jpeg)
+  await db.update(photo).set({ ...stored, size: jpeg.length, active: true }).where(eq(photo.id, id))
   await db.update(visit).set({ lock: lock + 1, state: 'in_progress' }).where(eq(visit.id, visitId))
   await db.insert(visitEvent).values({ workspaceId, visitId, actorId: actor.userId, action: 'photo', version: lock + 1 })
   return { id, lock: lock + 1 }
 }
 
+export const photoFields = { id: photo.id, workspaceId: photo.workspaceId, sha256: photo.sha256, data: photo.data, size: photo.size }
+
 export async function readPhoto(db: Store, actor: Actor, id: string) {
-  const [row] = await db.select({ data: photo.data }).from(photo).innerJoin(visit, eq(photo.visitId, visit.id))
+  const [row] = await db.select(photoFields).from(photo).innerJoin(visit, eq(photo.visitId, visit.id))
     .where(and(eq(photo.workspaceId, actor.workspaceId), eq(photo.id, id), eq(photo.active, true),
       actor.role === 'technician' ? eq(visit.assignedTo, actor.userId) : undefined))
-  if (!row?.data) throw new AccessError(404)
-  return row.data
+  if (!row) throw new AccessError(404)
+  return loadMedia('photo', row)
 }
