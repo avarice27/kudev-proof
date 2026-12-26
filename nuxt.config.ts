@@ -1,7 +1,14 @@
+import { fileURLToPath } from 'node:url'
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   telemetry: false,
   nitro: {
+    ...(process.env.KUDEV_NEON_BUILD === '1' && {
+      preset: 'node-listener',
+      entry: fileURLToPath(new URL('./scripts/neon-entry.mjs', import.meta.url)),
+      serveStatic: true,
+    }),
     vercel: { functions: { maxDuration: 60 } },
     externals: {
       traceInclude: ['@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff'],

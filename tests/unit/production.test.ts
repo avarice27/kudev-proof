@@ -3,8 +3,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { S3Client, type GetObjectCommand, type PutObjectCommand } from '@aws-sdk/client-s3'
 import { loadMedia, storeMedia } from '../../server/services/media'
 import { pdfResponse } from '../../server/services/pdfResponse'
-import { productionConfig, neonConfig } from '../../server/services/production'
-import { quarantine } from '../../server/services/quarantine'
+import { productionConfig, neonConfig, neonDeployment } from '../../server/services/production'
+import { privateBucket, quarantine } from '../../server/services/quarantine'
 
 const env = {
   APP_ENV: 'production', VERCEL: '1', VERCEL_ENV: 'production',
@@ -35,6 +35,35 @@ it('requires production services and separates pooled application access from di
     { DATABASE_URL: env.DATABASE_URL.replace('require', 'disable') },
     { DATABASE_URL: env.DATABASE_URL.replace('neon.tech', 'neon.tech.example.com') },
   ]) expect(() => productionConfig({ ...env, ...override })).toThrow()
+})
+
+it('pins Neon to one branch and never uses the injected database owner or public uploads', () => {
+  const config = {
+    ...env, VERCEL: undefined, VERCEL_ENV: undefined,
+    UPLOAD_MODE: 'neon', KUDEV_DATABASE_URL: env.DATABASE_URL,
+    DATABASE_URL: env.DATABASE_URL.replace('kudev_app', 'kudev_owner'),
+    NEON_BRANCH_ID: 'br-fictional', NEON_FUNCTION_HOST_SUFFIX: '.compute.c-7.ap-southeast-1.aws.neon.tech',
+    APP_BASE_URL: 'https://br-fictional-kudevproof.compute.c-7.ap-southeast-1.aws.neon.tech',
+    AWS_REGION: 'ap-southeast-1', AWS_ACCESS_KEY_ID: 'fixture', AWS_SECRET_ACCESS_KEY: 'fixture',
+    AWS_ENDPOINT_URL_S3: 'https://br-fictional.storage.c-7.ap-southeast-1.aws.neon.tech',
+  }
+  expect(productionConfig(config).database.user).toBe('kudev_app')
+  const upload = neonDeployment({ ...config, NEON_API_KEY: 'operator-only' })
+  expect(upload.config).toEqual({
+    APP_BASE_URL: config.APP_BASE_URL, APP_ENV: 'production', UPLOAD_MODE: 'neon', NEON_ENDPOINT_ID: 'ep-fictional',
+  })
+  expect(upload.environment.DATABASE_URL).toBe('disabled')
+  expect(upload.environment).not.toHaveProperty('NEON_API_KEY')
+  expect(upload.environment).not.toHaveProperty('AWS_SECRET_ACCESS_KEY')
+  expect(() => neonDeployment({ ...config, NEON_BRANCH_ID: 'br-fork' })).toThrow()
+  for (const override of [
+    { NEON_BRANCH_ID: 'br-fork' }, { KUDEV_DATABASE_URL: undefined }, { KUDEV_DATABASE_URL: config.DATABASE_URL },
+    { APP_BASE_URL: env.APP_BASE_URL }, { AWS_ENDPOINT_URL_S3: 'https://other.example.com' },
+    { SMTP_PASSWORD: '' }, { VERCEL_ENV: 'preview' }, { AWS_SECRET_ACCESS_KEY: '' },
+  ]) expect(() => productionConfig({ ...config, ...override })).toThrow()
+  for (const [key, value] of Object.entries(config)) vi.stubEnv(key, value)
+  expect(quarantine()).toBeNull()
+  expect(privateBucket()?.Bucket).toBe('kudev-private')
 })
 
 it('signs a size-bound raw upload and verifies R2 content before delivery', async () => {

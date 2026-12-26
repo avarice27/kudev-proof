@@ -1,11 +1,70 @@
 # Manual KudevProof release
 
 Use a reviewed commit, Node 24, npm 11 and a clean checkout. Get the owner's
-hosting, budget, domain and launch decisions before activating services.
-Vercel Pro starts at US$20 per month plus usage and taxes. Budget separately
-for Neon, R2 storage and operations, transactional email, backups and domain
-renewals. Configure provider alerts and available spend controls. Alerts
-alone cannot cap a bill.
+hosting, budget and launch decisions before activating services. The current
+budget is US$0. Use the Neon Free profile below. Leave plan upgrades, paid
+domains, R2 billing and paid email disabled.
+
+## Neon Free profile
+
+Neon supplies Node 24 Functions, a Singapore HTTPS origin, PostgreSQL and
+branch-specific private object storage. Vercel Hobby restricts commercial
+use and R2 requires activation. The Node runtime supports Sharp and PDF
+generation. The free profile sends original uploads through the authenticated
+app with a 5 MiB ceiling. Only validated, re-encoded photos and published
+PDFs enter object storage.
+
+Confirm the account still shows Free before each release. The documented
+project allowances include 100 CU-hours/month, 1 GB PostgreSQL, 5 GB object
+storage, 5 GB/month shared public transfer, 1M function calls and 10 active /
+400 waiting capacity-hours. Check the account-wide storage limit too. Limits
+can interrupt service and exports. The default restore window is six hours.
+Track usage, restrict pilot seats and keep independent encrypted backups
+before approaching those limits. Verify current provider terms and commercial
+eligibility before accepting paying customers.
+[Neon plans](https://neon.com/docs/introduction/plans) · [Terms](https://neon.com/terms-of-service)
+
+1. Prepare the restricted role and migrations below on the isolated branch.
+   Keep schema-only checks at NOLOGIN. For an approved hosted rehearsal use
+   separate branch-only login credentials, synthetic data and sandbox email.
+   Verify the branch ID, endpoint ID and Singapore cell in the console.
+2. Create a **private** bucket named `kudev-private` on the target branch.
+   Check authenticated upload, download, digest and anonymous read denial.
+   The function uses Neon-injected AWS variables. Leave the bucket private,
+   with all reads behind workspace or guest authorization. Treat forks as
+   sensitive since they can inherit both data and functions.
+3. On Linux with Python 3.9+, tar, Node 24 and npm 11, run `npm ci` and
+   `npm run build:neon` in a clean checkout without release credentials.
+   The build verifies the lockfile digests of the Linux ARM64 glibc Sharp
+   packages and creates `.output/neon.zip`. Check the archive for the font,
+   native libraries, client assets and absence of secrets.
+4. Set `APP_ENV=production`, `UPLOAD_MODE=neon`, `NEON_PROJECT_ID`,
+   `NEON_BRANCH_ID`, `NEON_ENDPOINT_ID`, `KUDEV_DATABASE_URL` (pooled
+   `kudev_app`, TLS) and a fresh `BETTER_AUTH_SECRET` with at least 32 random
+   bytes. Set `APP_BASE_URL` to the exact HTTPS origin without a trailing slash,
+   e.g. `https://br-example-kudevproof.compute.c-7.ap-southeast-1.aws.neon.tech`.
+   Configure `SMTP_HOST`, `SMTP_PORT` (465 TLS or 587 STARTTLS), `SMTP_USER`,
+   `SMTP_PASSWORD` and a verified `MAIL_FROM`. Disable tracking for token
+   links. A free SMTP option is [Brevo](https://www.brevo.com/pricing/)
+   with up to 300 emails per day. Verify delivery and the provider's sender
+   requirements before onboarding.
+5. In a private operator shell set a project-scoped `NEON_API_KEY` and run
+   `npm run release:neon -- <verified-project-id> <verified-branch-id>`.
+   The command checks the live database identity and uploads the inspected
+   ZIP through the [multipart API](https://neon.com/docs/compute/functions/deploy).
+   The hosted MCP can reject the base64 archive with HTTP 413. The API key
+   stays with the operator. The deployment overrides the two default owner
+   URLs, passes application secrets as write-only variables and pins the
+   function to its branch. Inspect existing variables before redeploying
+   because Neon retains omitted settings.
+6. Wait for the deployment to show completed and confirm the invocation URL,
+   then run the checks below. Allow a minute for old instances to drain.
+   Verify the forwarded client IP and upload size on the live origin. The
+   platform concurrency limit is shared. Check the application's per-client
+   budgets under realistic load before opening access. Revoke the temporary
+   project key after use. For rollback upload the last verified ZIP with the
+   matching settings. Restore the branch and its private objects together in
+   isolation and verify all retained digests before reopening.
 
 ## Database
 
@@ -28,7 +87,7 @@ alone cannot cap a bill.
    Migration 0004 adds a nullable photo digest and a request counter table.
    Keep the owner URL confined to this operator shell.
 
-## Hosting and runtime
+## Alternative Vercel and R2 profile (requires separate spending approval)
 
 Create the Nuxt project on the approved team. Use manual deployments with the
 Singapore function region, Node 24 and Vercel system variables enabled.
@@ -64,8 +123,9 @@ and restore points before any approved cleanup.
 
 ## Verification and rollback
 
-Run the repository checks and `NITRO_PRESET=vercel npm run build` in a clean
-release workspace. Verify the function includes Sharp, libvips, Noto Sans
+Run the repository checks and the selected profile's build in a clean
+release workspace. The Vercel profile uses `NITRO_PRESET=vercel npm run build`.
+Verify the function includes Sharp, libvips, Noto Sans
 and streaming support. Deploy manually with the approved production settings.
 Check the canonical login page, /api/health, no-store headers, absent demo,
 and denial of unauthenticated requests. The health check verifies database
@@ -73,6 +133,9 @@ schema access. Verify email and object delivery separately.
 
 After specific invitation approval, inject the runtime configuration in a
 separate operator shell with OWNER_EMAIL, WORKSPACE_NAME and WORKSPACE_SLUG.
+For Neon this includes the same branch's NEON_FUNCTION_HOST_SUFFIX and
+AWS_REGION, AWS_ENDPOINT_URL_S3, AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY.
+Keep the API key and owner database URLs out of the invitation environment.
 Run `npm run release:invite -- <approved-slug>` once. This sends an owner
 invitation and creates an empty 30-day trial with one AC template. A duplicate
 slug fails. Keep demo seeding and the pilot test harness on disposable resources.
@@ -84,7 +147,7 @@ privacy, support, deletion, backup retention and commercial terms with the owner
 
 For rollback, stop writes and block access at the gateway. Restore the last
 compatible reviewed deployment or keep the first release closed. Preserve
-the additive schema. Older bytea-only builds cannot read R2-backed records.
-For data recovery, restore Neon into an isolated branch, reconcile R2 from
+the additive schema. Older bytea-only builds cannot read object-backed records.
+For data recovery, restore Neon into an isolated branch, reconcile objects from
 the matching backup, verify digests and replay applicable deletion requests.
 Invalidate sessions and guest links, verify tenant isolation, then reopen.

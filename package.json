@@ -13,6 +13,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file=.env scripts/migrate.ts",
     "release:migrate": "tsx scripts/release-migrate.ts",
+    "release:neon": "tsx scripts/release-neon.ts",
     "release:invite": "tsx scripts/release-invite.ts",
     "db:seed:demo": "tsx --env-file=.env scripts/seed.ts",
     "test:integration": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --no-file-parallelism tests/integration",
@@ -22,7 +23,8 @@
     "typecheck": "nuxt typecheck && tsc -p tsconfig.tools.json",
     "test": "vitest run tests/unit",
     "test:e2e": "node --env-file=.env.staging --import tsx scripts/pilot-e2e.mjs",
-    "build": "nuxt build"
+    "build": "nuxt build",
+    "build:neon": "node scripts/build-neon.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1150.0",

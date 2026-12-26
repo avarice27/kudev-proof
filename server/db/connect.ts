@@ -33,6 +33,10 @@ export async function connect(target: Target | 'production') {
     if (result.rows[0].db !== config.database || result.rows[0].username !== config.user) {
       throw new Error('Unexpected database target')
     }
+    if (target === 'production' && process.env.UPLOAD_MODE === 'neon') {
+      const branch = await pool.query("select current_setting('neon.branch_id') as id")
+      if (branch.rows[0]?.id !== process.env.NEON_BRANCH_ID) throw new Error('Unexpected Neon branch')
+    }
     return drizzle(pool, { schema })
   } catch {
     await pool.end()
