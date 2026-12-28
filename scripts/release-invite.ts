@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { connect } from '../server/db/connect'
 import { plan, templateVersion, workspace } from '../server/db/schema'
-import { issueInvite } from '../server/domain/invitations'
+import { issueInvite, resendOwnerInvite } from '../server/domain/invitations'
 import { deliver } from '../server/services/mail'
 import { tiers } from '../shared/pilot'
 
@@ -12,9 +12,16 @@ async function inviteOwner() {
     WORKSPACE_NAME: z.string().trim().min(1).max(80),
     WORKSPACE_SLUG: z.string().regex(/^[a-z0-9-]{1,60}$/),
   }).parse(process.env)
-  if (process.env.CI || process.env.VERCEL || process.argv[2] !== slug) throw new Error('Confirm workspace slug')
+  const resend = process.argv[3] === '--resend-expired'
+  if (process.env.CI || process.env.VERCEL || process.argv[2] !== slug || process.argv.length !== (resend ? 4 : 3)) {
+    throw new Error('Confirm workspace slug')
+  }
   const db = await connect('production')
   try {
+    if (resend) {
+      await resendOwnerInvite(db, deliver, slug, name, email)
+      return
+    }
     await db.transaction(async tx => {
       const [created] = await tx.insert(workspace).values({ name, slug }).returning()
       const workspaceId = created!.id

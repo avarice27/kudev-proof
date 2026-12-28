@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { and, eq, gt, isNull, sql } from 'drizzle-orm'
 import type { Role } from '../../shared/access'
-import { invitation, membership, user } from '../db/schema'
+import { invitation, membership, user, workspace } from '../db/schema'
 import { createAuth, type Store } from '../services/auth'
 import type { Deliver } from '../services/mail'
 import { AccessError } from './workspaces'
@@ -16,6 +16,23 @@ export async function issueInvite(db: Store, deliver: Deliver, workspaceId: stri
     expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
   })
   await deliver(email, 'invite', token)
+}
+
+export async function resendOwnerInvite(db: Store, deliver: Deliver, slug: string, name: string, email: string) {
+  await db.transaction(async tx => {
+    const [target] = await tx.select({ id: workspace.id }).from(workspace)
+      .where(and(eq(workspace.slug, slug), eq(workspace.name, name))).for('update')
+    if (!target) throw new AccessError(404)
+    const prior = await tx.select().from(invitation)
+      .where(and(eq(invitation.workspaceId, target.id), eq(invitation.role, 'owner'))).for('update')
+    if (!prior.length || prior.some(row => row.email !== email || row.usedAt || row.expiresAt > new Date())) {
+      throw new AccessError(409)
+    }
+    const [member] = await tx.select({ id: membership.userId }).from(membership)
+      .where(eq(membership.workspaceId, target.id)).limit(1)
+    if (member) throw new AccessError(409)
+    await issueInvite(tx, deliver, target.id, email, 'owner')
+  })
 }
 
 type Applicant = { name: string, password: string } | { userId: string, email: string }

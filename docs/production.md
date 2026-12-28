@@ -75,7 +75,11 @@ After specific invitation approval, inject the runtime configuration in a
 separate operator shell with OWNER_EMAIL, WORKSPACE_NAME and WORKSPACE_SLUG.
 Run `npm run release:invite -- <approved-slug>` once. This sends an owner
 invitation and creates an empty 30-day trial with one AC template. A duplicate
-slug fails. Keep demo seeding and the pilot test harness on disposable resources.
+slug fails. If the invitation expires unused, confirm approval and use the
+same address, workspace name and slug with
+`npm run release:invite -- <approved-slug> --resend-expired`. This requires
+an empty membership list and preserves the original trial expiry. Keep demo
+seeding and the pilot test harness on disposable resources.
 
 Before admitting customer data, check invitation, verification, recovery,
 tenant isolation, a 5 MB upload, denied public reads, a PDF over 4.5 MB,
