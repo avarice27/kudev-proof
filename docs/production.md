@@ -91,9 +91,14 @@ Verify ownership of the stable project alias in Vercel. Set
 origin without a trailing slash. It enables writes from the preview and
 directs invitation, verification and reset links there. Keep `APP_BASE_URL`
 pinned to the Neon branch. Verify the root redirect, private responses,
-sign-in and rejection of writes from other origins. Before releasing the
-alias, remove the preview origin and verify that outstanding email links
-have expired. The manual Neon release clears this setting when omitted.
+sign-in and rejection of writes from other origins.
+
+To retire the preview, stop serving the app on the alias while retaining
+ownership. Remove the preview origin on Neon (the manual release clears it
+when omitted). Guest review links use the browser origin and can last seven
+days. Revoke outstanding guest links or wait for them to expire. Release
+the alias only after verifying that all guest links, account email links
+and staff and guest sessions issued through it have expired or been revoked.
 
 ## Database
 
