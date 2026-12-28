@@ -25,6 +25,7 @@ const vercel = production.extend({
 
 const neonRelease = production.extend({
   UPLOAD_MODE: z.literal('neon'),
+  VERCEL_PREVIEW_ORIGIN: z.string().regex(/^https:\/\/[a-z0-9][a-z0-9-]*\.vercel\.app$/).optional(),
   VERCEL: z.undefined().optional(),
   VERCEL_ENV: z.undefined().optional(),
   NEON_BRANCH_ID: z.string().regex(/^br-[a-z0-9-]+$/),
@@ -78,7 +79,10 @@ export function neonDeployment(env: NodeJS.ProcessEnv) {
     throw new Error('Unexpected Neon function origin')
   }
   return {
-    config: { APP_BASE_URL, APP_ENV, UPLOAD_MODE, NEON_ENDPOINT_ID },
+    config: {
+      APP_BASE_URL, APP_ENV, UPLOAD_MODE, NEON_ENDPOINT_ID,
+      VERCEL_PREVIEW_ORIGIN: result.data.VERCEL_PREVIEW_ORIGIN ?? '',
+    },
     environment: {
       BETTER_AUTH_SECRET, KUDEV_DATABASE_URL, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, MAIL_FROM,
       DATABASE_URL: 'disabled', DATABASE_URL_UNPOOLED: 'disabled',

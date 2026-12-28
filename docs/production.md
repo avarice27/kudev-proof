@@ -66,6 +66,35 @@ eligibility before accepting paying customers.
    matching settings. Restore the branch and its private objects together in
    isolation and verify all retained digests before reopening.
 
+## Personal Vercel Hobby preview
+
+Use the isolated Neon branch with fictional data for personal, noncommercial
+testing under the [Hobby terms](https://vercel.com/legal/terms). Deploy the
+contents of `.output/public` from the same Neon build as a static Vercel
+project. Include this `vercel.json` at the deployment root, replacing the
+example host with the verified Neon function host. Keep all credentials and
+the server bundle on Neon.
+
+```json
+{
+  "framework": null,
+  "redirects": [{ "source": "/", "destination": "/app", "permanent": false }],
+  "rewrites": [{
+    "source": "/:path*",
+    "destination": "https://br-example-kudevproof.compute.c-7.ap-southeast-1.aws.neon.tech/:path*"
+  }]
+}
+```
+
+Verify ownership of the stable project alias in Vercel. Set
+`VERCEL_PREVIEW_ORIGIN` on the isolated Neon function to that exact HTTPS
+origin without a trailing slash. It enables writes from the preview and
+directs invitation, verification and reset links there. Keep `APP_BASE_URL`
+pinned to the Neon branch. Verify the root redirect, private responses,
+sign-in and rejection of writes from other origins. Before releasing the
+alias, remove the preview origin and verify that outstanding email links
+have expired. The manual Neon release clears this setting when omitted.
+
 ## Database
 
 1. Use a dedicated Singapore Neon PostgreSQL 17 database named

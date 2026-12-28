@@ -1,6 +1,14 @@
 import { it, expect } from 'vitest'
-import { allows, invitationInput, preferences } from '../../shared/access'
+import { allows, invitationInput, preferences, registration } from '../../shared/access'
 import { databaseConfig } from '../../server/db/connect'
+
+it('allows passwords from 10 through 128 characters', () => {
+  const password = registration.shape.password
+  expect(password.safeParse('a'.repeat(9)).success).toBe(false)
+  expect(password.safeParse('a'.repeat(10)).success).toBe(true)
+  expect(password.safeParse('a'.repeat(128)).success).toBe(true)
+  expect(password.safeParse('a'.repeat(129)).success).toBe(false)
+})
 
 it('restricts team and settings changes to owners', () => {
   expect(allows('owner', 'team')).toBe(true)

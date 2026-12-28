@@ -5,6 +5,7 @@ import { loadMedia, storeMedia } from '../../server/services/media'
 import { pdfResponse } from '../../server/services/pdfResponse'
 import { productionConfig, neonConfig, neonDeployment } from '../../server/services/production'
 import { privateBucket, quarantine } from '../../server/services/quarantine'
+import { trustedOrigin } from '../../server/services/mail'
 
 const env = {
   APP_ENV: 'production', VERCEL: '1', VERCEL_ENV: 'production',
@@ -51,6 +52,7 @@ it('pins Neon to one branch and never uses the injected database owner or public
   const upload = neonDeployment({ ...config, NEON_API_KEY: 'operator-only' })
   expect(upload.config).toEqual({
     APP_BASE_URL: config.APP_BASE_URL, APP_ENV: 'production', UPLOAD_MODE: 'neon', NEON_ENDPOINT_ID: 'ep-fictional',
+    VERCEL_PREVIEW_ORIGIN: '',
   })
   expect(upload.environment.DATABASE_URL).toBe('disabled')
   expect(upload.environment).not.toHaveProperty('NEON_API_KEY')
@@ -62,6 +64,15 @@ it('pins Neon to one branch and never uses the injected database owner or public
     { SMTP_PASSWORD: '' }, { VERCEL_ENV: 'preview' }, { AWS_SECRET_ACCESS_KEY: '' },
   ]) expect(() => productionConfig({ ...config, ...override })).toThrow()
   for (const [key, value] of Object.entries(config)) vi.stubEnv(key, value)
+  const preview = 'https://fictional-preview.vercel.app'
+  expect(trustedOrigin(preview)).toBe(false)
+  vi.stubEnv('VERCEL_PREVIEW_ORIGIN', preview)
+  expect(neonDeployment(process.env).config.VERCEL_PREVIEW_ORIGIN).toBe(preview)
+  expect(trustedOrigin(preview)).toBe(true)
+  expect(trustedOrigin(config.APP_BASE_URL)).toBe(true)
+  expect(trustedOrigin(undefined)).toBe(false)
+  expect(trustedOrigin('https://another.vercel.app')).toBe(false)
+  expect(() => neonDeployment({ ...config, VERCEL_PREVIEW_ORIGIN: preview + '.example.com' })).toThrow()
   expect(quarantine()).toBeNull()
   expect(privateBucket()?.Bucket).toBe('kudev-private')
 })

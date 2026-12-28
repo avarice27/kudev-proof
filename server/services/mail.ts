@@ -14,6 +14,14 @@ export function appOrigin() {
   return origin
 }
 
+export function trustedOrigin(origin: string | undefined) {
+  if (!origin) return false
+  if (process.env.APP_ENV !== 'production') return origin === appOrigin()
+  const config = productionConfig()
+  return origin === config.APP_BASE_URL
+    || (config.UPLOAD_MODE === 'neon' && origin === config.VERCEL_PREVIEW_ORIGIN)
+}
+
 export const sandbox: Deliver = async (email, kind, token) => {
   if (process.env.APP_ENV === 'production') throw new Error('Sandbox mail disabled')
   const link = appOrigin() + '/' + kind + '#' + encodeURIComponent(token)
@@ -37,7 +45,9 @@ export const deliver: Deliver = async (email, kind, token) => {
     connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 15000,
   })
   const subject = { invite: 'Undangan ruang kerja', verify: 'Verifikasi email', reset: 'Atur ulang kata sandi' }[kind]
-  const link = config.APP_BASE_URL + '/' + kind + '#' + encodeURIComponent(token)
+  const origin = config.UPLOAD_MODE === 'neon' && config.VERCEL_PREVIEW_ORIGIN
+    ? config.VERCEL_PREVIEW_ORIGIN : config.APP_BASE_URL
+  const link = origin + '/' + kind + '#' + encodeURIComponent(token)
   await mail.sendMail({
     from: { name: 'KudevProof', address: config.MAIL_FROM },
     to: { name: '', address: email }, subject: 'KudevProof · ' + subject,
