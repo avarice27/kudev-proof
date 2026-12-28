@@ -88,13 +88,15 @@ export async function authorizeGuest(db: Store, session: string, expected?: stri
 }
 
 export async function decide(db: Store, session: string, decision: Decision) {
-  const { grant, review, previous } = await authorizeGuest(db, session, decision.reportId)
-  if (previous) {
-    if (!isDeepStrictEqual(previous.decision, decision)) throw new AccessError(409)
-    return review
-  }
-  const [saved] = await db.insert(receipt).values({
-    workspaceId: grant.workspaceId, reportId: grant.reportId, linkId: grant.id, decision, sha256: review.sha256,
-  }).returning()
-  return { ...review, receipt: { ...decision, decidedAt: saved!.decidedAt, sha256: review.sha256 } }
+  const result = await db.transaction(async tx => {
+    const { grant, review, previous } = await authorizeGuest(tx, session, decision.reportId)
+    if (previous) return isDeepStrictEqual(previous.decision, decision) ? review : null
+    const [saved] = await tx.insert(receipt).values({
+      workspaceId: grant.workspaceId, reportId: grant.reportId, linkId: grant.id, decision, sha256: review.sha256,
+    }).returning()
+    return { ...review, receipt: { ...decision, decidedAt: saved!.decidedAt, sha256: review.sha256 } }
+  })
+  // Commit the session charge even when the existing receipt conflicts.
+  if (!result) throw new AccessError(409)
+  return result
 }

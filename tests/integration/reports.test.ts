@@ -133,10 +133,23 @@ it('requires verified pairs, enforces quotas and publishes one stable artifact a
     reportId: first.id, consent: true as const, name: 'Demo', role: '', note: 'Check drain',
     decision: 'correction_requested' as const,
   }
-  const [left, right] = await Promise.all([a, b].map(key => db.transaction(tx => decide(tx, key, correction))))
+  const [left, right] = await Promise.all([a, b].map(key => decide(db, key, correction)))
   expect(left!.receipt).toEqual(right!.receipt)
   expect(left!.receipt?.sha256).toBe((await history(db, manager, visitId))[0]!.sha256)
-  await expect(decide(db, b, { ...correction, decision: 'acknowledged' })).rejects.toMatchObject({ status: 409 })
+  vi.stubEnv('APP_ENV', 'production')
+  vi.stubEnv('BETTER_AUTH_SECRET', randomUUID())
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now())
+  try {
+    const conflict = { ...correction, decision: 'acknowledged' as const }
+    for (let i = 0; i < 120; i++) {
+      await expect(decide(db, b, conflict)).rejects.toMatchObject({ status: 409 })
+    }
+    await expect(decide(db, b, conflict)).rejects.toMatchObject({ status: 429 })
+    expect((await decide(db, a, correction)).receipt).toEqual(left!.receipt)
+  } finally {
+    clock.mockRestore()
+    vi.unstubAllEnvs()
+  }
   await transact(tx => manageLink(tx, manager, first.id, 'revise', correction.note))
   await expect(authorizeGuest(db, a)).rejects.toMatchObject({ status: 404 })
   await db.transaction(tx => changeVisit(tx, tech, visitId, { action: 'save', lock: 7, draft }))
@@ -145,7 +158,7 @@ it('requires verified pairs, enforces quotas and publishes one stable artifact a
   const second = await publish(transact, revised, (await preview(db, manager, revised)).approval)
   const fresh = await transact(tx => manageLink(tx, manager, second.id, 'share'))
   const guest = await exchange(db, fresh.token!)
-  await db.transaction(tx => decide(tx, guest, { ...correction, reportId: second.id, decision: 'acknowledged', note: '' }))
+  await decide(db, guest, { ...correction, reportId: second.id, decision: 'acknowledged', note: '' })
   expect(await history(db, manager, visitId)).toMatchObject([
     { revision: 2, active: true, receipt: { decision: 'acknowledged' } },
     { revision: 1, active: false, receipt: { decision: 'correction_requested' } },

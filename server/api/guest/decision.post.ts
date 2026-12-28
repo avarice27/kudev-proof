@@ -5,5 +5,5 @@ import { sessionFor } from '../../services/guest'
 
 export default localApi(async (event, { db }) => {
   const input = decisionInput.parse(await readBody(event))
-  return db.transaction(tx => decide(tx, sessionFor(event), input))
+  return decide(db, sessionFor(event), input)
 })
