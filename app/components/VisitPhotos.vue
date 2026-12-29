@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { phases } from '#shared/visit'
+import { Camera } from '@lucide/vue'
 import { maxPhoto } from '#shared/reports'
 import type { VisitDetail } from '#shared/operations'
 
@@ -50,10 +51,10 @@ async function upload(phase: Phase, file?: File) {
   <div class="stack">
     <div class="pair">
       <div v-for="phase in phases" :key="phase" class="stack">
-        <strong>{{ item.name }} · {{ t(phase) }}</strong>
+        <strong>{{ t(phase) }}</strong>
         <img v-if="item.photos[phase]" :src="url('photos/' + item.photos[phase])" :alt="item.name + ' ' + t(phase)">
-        <label v-if="editable" class="stack">
-          {{ t(item.photos[phase] ? 'replace' : 'add') }}
+        <label v-if="editable" class="picker">
+          <Camera aria-hidden="true" />{{ t(item.photos[phase] ? 'replace' : 'add') }}
           <input
             :id="'field-' + phase" class="w-full min-w-0" type="file" accept="image/jpeg,image/png,image/webp"
             :aria-label="item.name + ' ' + t(phase)" :aria-invalid="validating && !item.photos[phase]" :disabled="busy"
@@ -73,9 +74,11 @@ async function upload(phase: Phase, file?: File) {
 
 <style scoped>
 .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (max-width: 480px) {
-  .pair { grid-template-columns: minmax(0, 1fr); }
-}
-img { border-radius: 8px; width: 100%; height: 140px; object-fit: contain; background: var(--canvas); }
-input::file-selector-button { color: var(--brand); font-weight: 600; padding: 8px; min-height: 44px; cursor: pointer; }
+.pair > div { align-content: start; }
+.picker { display: flex; position: relative; align-items: center; justify-content: center; gap: 8px; color: var(--brand); background: var(--soft); min-height: 48px; font-weight: 600; border: 1px dashed var(--brand); border-radius: 8px; }
+.picker:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+.picker input { position: absolute; inset: 0; opacity: 0; height: 100%; cursor: pointer; }
+.picker:has(:disabled) { background: var(--disabled); }
+img { border-radius: 8px; width: 100%; height: auto; aspect-ratio: 1.8; object-fit: contain; background: var(--canvas); }
+.picker input::file-selector-button { cursor: pointer; }
 </style>

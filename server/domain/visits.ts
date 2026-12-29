@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, ilike, inArray, lt, or } from 'drizzle-orm'
+import { and, desc, eq, gte, ilike, inArray, lt, or, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 import {
   emptyCapture, missingFields, pageSize, timeError, toInstant,
@@ -67,12 +67,35 @@ export async function listVisits(db: Store, actor: Actor, query: z.infer<typeof 
     range = and(gte(visit.plannedAt, start), lt(visit.plannedAt, new Date(start.getTime() + 86400000)))
   }
   const search = searchText(query.search)
-  const rows = await db.select(summary).from(visit).innerJoin(site, eq(visit.siteId, site.id))
+  const schedule = actor.role === 'technician' && query.date
+  const rows = await db.select({ ...summary, config: templateVersion.config }).from(visit)
+    .innerJoin(templateVersion, eq(visit.templateId, templateVersion.id))
+    .innerJoin(site, eq(visit.siteId, site.id))
     .innerJoin(client, eq(site.clientId, client.id)).leftJoin(user, eq(visit.assignedTo, user.id))
     .where(and(visible(actor), range, query.state && eq(visit.state, query.state),
       or(ilike(site.name, search), ilike(client.name, search))))
-    .orderBy(desc(visit.plannedAt), visit.id).limit(pageSize + 1).offset((query.page - 1) * pageSize)
-  return pageOf(rows)
+    .orderBy(...(schedule
+      ? [sql`case when ${visit.state} in ('in_progress', 'changes_requested') then 0 else 1 end`, visit.plannedAt, visit.id]
+      : [desc(visit.plannedAt), visit.id]))
+    .limit(pageSize + 1).offset((query.page - 1) * pageSize)
+  const page = pageOf(rows)
+  const ids = page.rows.map(row => row.id)
+  if (!ids.length) return { rows: [], more: false }
+  const units = await db.select({ visitId: visitUnit.visitId, capture: visitUnit.capture }).from(visitUnit)
+    .where(and(eq(visitUnit.workspaceId, actor.workspaceId), inArray(visitUnit.visitId, ids)))
+  const images = await db.select({ visitId: photo.visitId, unitId: photo.unitId, phase: photo.phase }).from(photo)
+    .where(and(eq(photo.workspaceId, actor.workspaceId), inArray(photo.visitId, ids), eq(photo.active, true)))
+  const uploaded = new Set(images.map(image => [image.visitId, image.unitId, image.phase].join('/')))
+  return {
+    more: page.more,
+    rows: page.rows.map(({ config, ...row }) => {
+      const captures = units.filter(unit => unit.visitId === row.id).map(unit => unit.capture)
+      const issues = captures.filter(capture => config.checks.some(key => capture.answers[key]?.result === 'issue'))
+      const completed = captures.filter(capture => !missingFields(capture, config).length
+        && ['before', 'after'].every(phase => uploaded.has([row.id, capture.id, phase].join('/'))))
+      return { ...row, total: captures.length, completed: completed.length, issues: issues.length }
+    }),
+  }
 }
 
 function technicians(workspaceId: string) {

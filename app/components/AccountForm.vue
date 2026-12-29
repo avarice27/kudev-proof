@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { minPasswordLength } from '#shared/access'
+import { ArrowRight, Eye, EyeOff } from '@lucide/vue'
 
 const { t } = useI18n()
-const { profile, refresh } = useAccount()
+const { profile, refresh, active } = useAccount()
 const route = useRoute()
 const ready = ref(false)
 const token = ref('')
@@ -44,7 +45,8 @@ async function submit() {
     await $fetch('/api/access/' + operation, { method: 'POST', body: payload[operation] })
     if (operation === 'login' || operation === 'accept') {
       await refresh()
-      await navigateTo('/app', { replace: true })
+      const destination = active.value?.role === 'technician' ? '/app/jobs' : '/app/review'
+      await navigateTo(active.value && profile.value?.workspaces.length === 1 ? destination : '/app', { replace: true })
     } else {
       message.value = { register: 'verifySent', verify: 'verified', recover: 'resetSent', reset: 'changed' }[operation]
     }
@@ -64,8 +66,9 @@ async function submit() {
 </script>
 
 <template>
-  <section class="panel auth-box stack">
+  <section class="auth-box stack">
     <h1>{{ t(action) }}</h1>
+    <p v-if="action === 'login'" class="muted">{{ t('loginHint') }}</p>
     <p v-if="!ready" role="status">{{ t('busy') }}</p>
     <p v-else-if="message" role="status">{{ t(message) }}</p>
     <p v-else-if="['/verify', '/invite'].includes(route.path) && !token" role="alert">{{ t('badLink') }}</p>
@@ -79,23 +82,29 @@ async function submit() {
         <input v-model.trim="email" required type="email" maxlength="254" autocomplete="email">
       </label>
       <div v-if="['login', 'register', 'reset'].includes(action)" class="field">
-        <label for="password">{{ action === 'login' ? t('password') : t('newPassword', { min: minPasswordLength }) }}</label>
-        <div class="inline">
+        <div class="heading">
+          <label for="password">{{ action === 'login' ? t('password') : t('newPassword', { min: minPasswordLength }) }}</label>
+          <NuxtLink v-if="action === 'login'" to="/reset" class="text-link">{{ t('forgot') }}</NuxtLink>
+        </div>
+        <div class="password-wrap">
           <input
             id="password" v-model="password" :type="visible ? 'text' : 'password'"
             required :minlength="minPasswordLength" maxlength="128"
             :autocomplete="action === 'login' ? 'current-password' : 'new-password'"
           >
-          <button type="button" class="text-link" :aria-pressed="visible" @click="visible = !visible">
-            {{ t(visible ? 'hide' : 'show') }}
+          <button type="button" :aria-label="t(visible ? 'hide' : 'show')" @click="visible = !visible">
+            <EyeOff v-if="visible" aria-hidden="true" />
+            <Eye v-else aria-hidden="true" />
           </button>
         </div>
       </div>
       <p v-if="action === 'accept'">{{ t('signedAs') }} {{ profile?.name }}</p>
       <p v-if="error" role="alert" class="issue">{{ t(error) }}</p>
-      <UButton type="submit" class="primary" :disabled="busy">{{ t(busy ? 'busy' : action) }}</UButton>
+      <button type="submit" class="primary" :disabled="busy">
+        <ArrowRight aria-hidden="true" /> {{ t(busy ? 'busy' : action) }}
+      </button>
     </form>
-    <NuxtLink v-if="action === 'login'" to="/reset" class="text-link">{{ t('forgot') }}</NuxtLink>
+    <p v-if="action === 'login'" class="footnote muted">{{ t('inviteHint') }}</p>
     <NuxtLink v-else to="/login" class="text-link">{{ t('login') }}</NuxtLink>
   </section>
 </template>

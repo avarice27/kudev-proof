@@ -36,6 +36,11 @@ export interface VisitSummary {
   technician: string | null
   lock: number
 }
+export interface VisitListItem extends VisitSummary {
+  total: number
+  completed: number
+  issues: number
+}
 export interface VisitDetail extends VisitSummary {
   address: string
   config: Template
