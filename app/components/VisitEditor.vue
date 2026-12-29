@@ -202,10 +202,11 @@ async function apply(action: Change['action']) {
             <span v-if="validating && timeError(draft) === key" class="issue">{{ t('timeMissing') }}</span>
           </label>
         </fieldset>
-        <p v-if="!editable && job.arrival" class="muted">
-          {{ t('arrival') }} · {{ wallTime(job.arrival, zone).replace('T', ' ') }}
-          <template v-if="job.completion"> · {{ t('completion') }} · {{ wallTime(job.completion, zone).replace('T', ' ') }}</template>
-        </p>
+        <div v-if="!editable && (times.arrival || times.completion)" class="row-actions muted">
+          <template v-for="key in timeFields" :key="key">
+            <span v-if="times[key]">{{ t(key) }} · {{ times[key].replace('T', ' ') }}</span>
+          </template>
+        </div>
       </section>
       <section :key="capture.id">
         <h2>{{ item.name }} · {{ item.room }}</h2>
