@@ -47,7 +47,7 @@ function updated() {
           <strong>{{ row.client }}</strong>
           <time>{{ wallTime(row.plannedAt, active.timeZone).replace('T', ' ') }}</time>
         </span>
-        <span class="muted">{{ row.site }} · {{ row.total }} {{ t('units') }}</span>
+        <span class="muted">{{ row.site }} · {{ row.total }} {{ t('units', row.total) }}</span>
         <span v-if="row.issues" class="inline issue"><CircleAlert aria-hidden="true" />{{ t('issuesFound', { n: row.issues }) }}</span>
         <span v-else class="inline progress"><CircleCheck aria-hidden="true" />{{ t('passedChecks') }}</span>
       </button>

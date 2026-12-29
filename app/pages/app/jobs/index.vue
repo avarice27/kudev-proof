@@ -61,8 +61,8 @@ const remaining = computed(() => data.value?.rows.filter(row => row !== ongoing.
             <time class="eyebrow">{{ wallTime(ongoing.plannedAt, active.timeZone).slice(11) }}</time>
           </div>
           <span class="inline muted"><MapPin aria-hidden="true" />{{ ongoing.site }}</span>
-          <span>{{ t('count', { done: ongoing.completed, total: ongoing.total }) }}</span>
-          <progress :value="ongoing.completed" :max="ongoing.total" />
+          <span id="visit-progress">{{ t('count', { done: ongoing.completed, total: ongoing.total }, ongoing.total) }}</span>
+          <progress aria-labelledby="visit-progress" :value="ongoing.completed" :max="ongoing.total" />
           <span class="primary"><ArrowRight aria-hidden="true" />{{ t('resumeVisit') }}</span>
         </NuxtLink>
       </template>
@@ -70,7 +70,7 @@ const remaining = computed(() => data.value?.rows.filter(row => row !== ongoing.
         <time v-if="schedule" class="eyebrow">{{ wallTime(row.plannedAt, active.timeZone).slice(11) }}</time>
         <div class="grow">
           <strong>{{ row.client }}</strong>
-          <p class="muted">{{ row.site }} · {{ row.total }} {{ t('units') }}</p>
+          <p class="muted">{{ row.site }} · {{ row.total }} {{ t('units', row.total) }}</p>
           <p v-if="!schedule" class="muted">{{ wallTime(row.plannedAt, active.timeZone).replace('T', ' ') }} · {{ row.technician || '—' }}</p>
           <p class="progress">{{ t(row.state) }}</p>
         </div>

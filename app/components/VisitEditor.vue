@@ -175,7 +175,7 @@ async function apply(action: Change['action']) {
     </form>
     <div class="stack">
       <section>
-        <p class="eyebrow">{{ t('count', { done: finished, total: job.units.length }) }}</p>
+        <p class="eyebrow">{{ t('count', { done: finished, total: job.units.length }, job.units.length) }}</p>
         <div class="unit-list">
           <button
             v-for="(unit, index) in job.units" :key="unit.capture.id" :aria-pressed="current === index"
