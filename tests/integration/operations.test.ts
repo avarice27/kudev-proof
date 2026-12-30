@@ -73,7 +73,7 @@ it('pins templates, serializes competing drafts and validates the correction loo
   await expect(change(manager, { ...assign, technician: manager.userId })).rejects.toMatchObject({ status: 404 })
   await change(manager, assign)
   const query = visitQuery.parse({ date: '2026-01-02', state: 'assigned', search: 'West' })
-  expect((await listVisits(db, tech, query)).rows).toHaveLength(1)
+  expect((await listVisits(db, tech, query)).rows).toMatchObject([{ total: 1, completed: 0, issues: 0 }])
   expect((await listVisits(db, other, query)).rows).toHaveLength(0)
   await expect(visitDetail(db, foreign, id)).rejects.toMatchObject({ status: 404 })
   await expect(visitDetail(db, other, id)).rejects.toMatchObject({ status: 404 })
@@ -99,6 +99,8 @@ it('pins templates, serializes competing drafts and validates the correction loo
   await expect(change(tech, submit)).rejects.toMatchObject({ status: 422 })
   capture.followUp = 'Flush'
   await change(tech, submit)
+  expect((await listVisits(db, manager, { ...query, state: 'submitted' })).rows)
+    .toMatchObject([{ total: 1, completed: 1, issues: 1 }])
   await expect(change(tech, { ...save, lock: 4 })).rejects.toMatchObject({ status: 409 })
   await change(manager, { action: 'return', lock: 4, reason: 'Clarify' })
   expect((await visitDetail(db, tech, id)).reason).toBe('Clarify')

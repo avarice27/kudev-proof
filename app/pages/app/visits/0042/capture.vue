@@ -26,7 +26,7 @@ async function preview() {
         <h1>{{ t('visit') }}</h1>
         <p>Maple Office Demo · {{ t('floor') }}</p>
       </div>
-      <strong class="progress" role="status">{{ t('count', { done: finished, total: units.length }) }}</strong>
+      <strong class="progress" role="status">{{ t('count', { done: finished, total: units.length }, units.length) }}</strong>
     </div>
     <div class="unit-list" role="group" :aria-label="t('unit')">
       <button
