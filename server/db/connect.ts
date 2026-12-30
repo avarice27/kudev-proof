@@ -2,6 +2,7 @@ import { Pool } from 'pg'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import * as schema from './schema'
 import { stagingEnabled } from '../../shared/pilot'
+import { productionConfig } from '../services/production'
 
 type Target = 'local' | 'test' | 'staging'
 
@@ -16,13 +17,17 @@ export function databaseConfig(target: Target, value?: string) {
   return { host: '127.0.0.1', port, database, user: 'kudev', password }
 }
 
-export async function connect(target: Target) {
+export async function connect(target: Target | 'production') {
   if (target === 'local' && process.env.APP_ENV !== 'local') throw new Error('Local mode required')
   if (target === 'staging' && !stagingEnabled()) throw new Error('Staging gate closed')
-  const config = databaseConfig(target, {
+  const config = target === 'production' ? productionConfig().database : databaseConfig(target, {
     test: process.env.TEST_DATABASE_URL, local: process.env.DATABASE_URL, staging: process.env.STAGING_DATABASE_URL,
   }[target])
-  const pool = new Pool({ ...config, max: 8, connectionTimeoutMillis: 3000 })
+  const pool = new Pool({
+    ...config, max: target === 'production' ? 3 : 8,
+    connectionTimeoutMillis: target === 'production' ? 10000 : 3000,
+  })
+  pool.on('error', () => console.error('Idle database connection closed'))
   try {
     const result = await pool.query('select current_database() as db, current_user as username')
     if (result.rows[0].db !== config.database || result.rows[0].username !== config.user) {
@@ -31,7 +36,7 @@ export async function connect(target: Target) {
     return drizzle(pool, { schema })
   } catch {
     await pool.end()
-    throw new Error('Cannot verify local database. Check Docker and environment settings.')
+    throw new Error('Cannot verify the configured database')
   }
 }
 export type Database = Awaited<ReturnType<typeof connect>>

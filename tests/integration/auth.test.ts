@@ -4,7 +4,7 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator'
 import { beforeAll, afterAll, expect, it } from 'vitest'
 import { connect, type Database } from '../../server/db/connect'
 import { invitation, membership, user, workspace } from '../../server/db/schema'
-import { issueInvite, redeem } from '../../server/domain/invitations'
+import { issueInvite, redeem, resendOwnerInvite } from '../../server/domain/invitations'
 import { listWorkspaces, requireRole } from '../../server/domain/workspaces'
 import { createAuth } from '../../server/services/auth'
 import type { Deliver } from '../../server/services/mail'
@@ -35,6 +35,25 @@ afterAll(async () => {
     await db.delete(user).where(eq(user.email, email))
   } finally {
     await db.$client.end()
+  }
+})
+
+it('renews an expired first-owner invitation once for the original recipient', async () => {
+  const id = randomUUID()
+  await db.insert(workspace).values({ id, slug: id, name: 'Demo' })
+  try {
+    const resend = (recipient = email) => resendOwnerInvite(db, deliver, id, 'Demo', recipient)
+    await expect(resend()).rejects.toMatchObject({ status: 409 })
+    await issueInvite(db, deliver, id, email, 'owner')
+    await expect(resend()).rejects.toMatchObject({ status: 409 })
+    await db.update(invitation).set({ expiresAt: new Date(0) }).where(eq(invitation.workspaceId, id))
+    await expect(resend('other@example.test')).rejects.toMatchObject({ status: 409 })
+    const results = await Promise.allSettled([resend(), resend()])
+    expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1)
+    await db.update(invitation).set({ expiresAt: new Date(0), usedAt: new Date() }).where(eq(invitation.workspaceId, id))
+    await expect(resend()).rejects.toMatchObject({ status: 409 })
+  } finally {
+    await db.delete(workspace).where(eq(workspace.id, id))
   }
 })
 
