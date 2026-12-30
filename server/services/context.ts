@@ -4,7 +4,7 @@ import { ZodError } from 'zod'
 import { connect } from '../db/connect'
 import { AccessError } from '../domain/workspaces'
 import { createAuth } from './auth'
-import { appOrigin, deliver } from './mail'
+import { appOrigin, deliver, trustedOrigin } from './mail'
 import { stagingEnabled } from '../../shared/pilot'
 import { withinBudget } from './budget'
 
@@ -33,7 +33,7 @@ export function localApi<T>(handler: (event: H3Event, context: Context) => Promi
       if (!Number.isSafeInteger(length) || length < 0 || length > (binary ? 5242880 : 262144)) {
         return rejectRequest(event, 413)
       }
-      if (getHeader(event, 'origin') !== appOrigin() || getHeader(event, 'content-type')?.split(';')[0] !== type) {
+      if (!trustedOrigin(getHeader(event, 'origin')) || getHeader(event, 'content-type')?.split(';')[0] !== type) {
         return rejectRequest(event, 403)
       }
     }

@@ -49,7 +49,7 @@ by everyone with access to this machine.
    the seed replaces a pending owner invite and skips an existing owner.
 4. Start `npm run dev` at http://localhost:3000. Open http://127.0.0.1:18025
    and follow the owner's invitation. Choose a fictional name and a unique
-   password of 12–128 characters. Follow the verification message, verify
+   password of 10–128 characters. Follow the verification message, verify
    and sign in. Recovery uses the same mailbox. Reopen the original message
    if you reload a link before completing its form.
 5. Owners can invite managers and technicians from Team. New users follow

@@ -1,5 +1,6 @@
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
+import { minPasswordLength } from '../../shared/access'
 import type { Database } from '../db/connect'
 import * as schema from '../db/schema'
 import type { Deliver } from './mail'
@@ -18,7 +19,7 @@ export function createAuth(db: Store, deliver: Deliver, origin: string, secret?:
     logger: { disabled: true },
     emailAndPassword: {
       enabled: true,
-      minPasswordLength: 12,
+      minPasswordLength,
       requireEmailVerification: true,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: ({ user, token }) => deliver(user.email, 'reset', token),

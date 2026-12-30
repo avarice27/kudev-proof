@@ -107,7 +107,7 @@
   "logout": "Sign out",
   "email": "Email",
   "password": "Password",
-  "newPassword": "New password (12 characters minimum)",
+  "newPassword": "New password ({min} characters minimum)",
   "show": "Show",
   "hide": "Hide",
   "name": "Full name",

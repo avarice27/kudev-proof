@@ -107,7 +107,7 @@
   "logout": "Keluar",
   "email": "Email",
   "password": "Kata sandi",
-  "newPassword": "Kata sandi baru (minimal 12 karakter)",
+  "newPassword": "Kata sandi baru (minimal {min} karakter)",
   "show": "Tampilkan",
   "hide": "Sembunyikan",
   "name": "Nama lengkap",

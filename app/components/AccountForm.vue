@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { minPasswordLength } from '#shared/access'
+
 const { t } = useI18n()
 const { profile, refresh } = useAccount()
 const route = useRoute()
@@ -77,11 +79,11 @@ async function submit() {
         <input v-model.trim="email" required type="email" maxlength="254" autocomplete="email">
       </label>
       <div v-if="['login', 'register', 'reset'].includes(action)" class="field">
-        <label for="password">{{ t(action === 'login' ? 'password' : 'newPassword') }}</label>
+        <label for="password">{{ action === 'login' ? t('password') : t('newPassword', { min: minPasswordLength }) }}</label>
         <div class="inline">
           <input
             id="password" v-model="password" :type="visible ? 'text' : 'password'"
-            required minlength="12" maxlength="128"
+            required :minlength="minPasswordLength" maxlength="128"
             :autocomplete="action === 'login' ? 'current-password' : 'new-password'"
           >
           <button type="button" class="text-link" :aria-pressed="visible" @click="visible = !visible">

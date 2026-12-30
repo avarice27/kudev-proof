@@ -11,7 +11,7 @@ import type { Deliver } from '../../server/services/mail'
 
 const origin = 'http://localhost:3000'
 const secret = randomBytes(32).toString('hex')
-const password = randomBytes(20).toString('hex')
+const password = randomBytes(5).toString('hex')
 const first = randomUUID()
 const second = randomUUID()
 const email = first + '@example.test'
@@ -98,7 +98,8 @@ it('redeems once, verifies email, isolates tenants, resets the password and revo
 
   const recovery = await auth.api.requestPasswordReset({ body: { email } })
   expect(await auth.api.requestPasswordReset({ body: { email: 'absent@example.test' } })).toEqual(recovery)
-  const body = { token: inbox.get('reset')!, newPassword: randomBytes(18).toString('hex') }
+  const body = { token: inbox.get('reset')!, newPassword: randomBytes(5).toString('hex') }
+  await expect(auth.api.resetPassword({ body: { ...body, newPassword: body.newPassword.slice(1) } })).rejects.toThrow()
   await auth.api.resetPassword({ body })
   await expect(auth.api.resetPassword({ body })).rejects.toThrow()
   await expect(login()).rejects.toThrow()
