@@ -4,6 +4,7 @@ import { and, eq, gt, isNull, lt } from 'drizzle-orm'
 import type { Decision } from '../../shared/reports'
 import { activity, guestLink, guestSession, receipt, report, visit, visitEvent } from '../db/schema'
 import type { Store } from '../services/auth'
+import { guestSessionBudget } from '../services/budget'
 import { hash, lockVisit } from './reports'
 import { requireCapacity } from './usage'
 import { AccessError, type Actor } from './workspaces'
@@ -57,11 +58,13 @@ export async function exchange(db: Store, token: string) {
 }
 
 export async function authorizeGuest(db: Store, session: string, expected?: string) {
+  const digest = hash(session)
   const [grant] = await db.select({
     id: guestLink.id, reportId: guestLink.reportId, workspaceId: guestLink.workspaceId,
   }).from(guestSession).innerJoin(guestLink, eq(guestSession.linkId, guestLink.id))
-    .where(and(eq(guestSession.digest, hash(session)), gt(guestSession.expires, new Date())))
+    .where(and(eq(guestSession.digest, digest), gt(guestSession.expires, new Date())))
   if (!grant || (expected && expected !== grant.reportId)) throw new AccessError(404)
+  if (!guestSessionBudget(digest)) throw new AccessError(429)
   // Decisions, revisions and revocation take the same report lock before checking the live link.
   const [doc] = await db.select({
     id: report.id, snapshot: report.snapshot, sha256: report.sha256,

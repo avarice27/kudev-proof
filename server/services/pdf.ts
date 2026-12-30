@@ -21,6 +21,7 @@ export async function renderPdf(snapshot: Snapshot, photos: Map<string, Buffer>)
   doc.registerFontkit(fontkit)
   const font = await doc.embedFont(await readFile(requireFont.resolve('@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff')), { subset: true })
   const { settings, units, zone } = snapshot
+  const supported = new Set(font.getCharacterSet())
   const labels = settings.locale === 'id' ? id : en
   doc.setTitle(settings.title)
   doc.setCreationDate(new Date(snapshot.completion))
@@ -37,7 +38,11 @@ export async function renderPdf(snapshot: Snapshot, photos: Map<string, Buffer>)
     y = height - 94
   }
   function text(value: string, size = 11, color = ink) {
-    const words = value.replace(/\s+/g, ' ').trim().split(' ')
+    const normalized = value.normalize('NFC').replace(/\s+/g, ' ').trim()
+    for (const char of normalized) {
+      if (!supported.has(char.codePointAt(0)!)) throw new AccessError(422)
+    }
+    const words = normalized.split(' ')
     let line = ''
     const flush = () => {
       if (y < 80) start()

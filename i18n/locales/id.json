@@ -1,4 +1,5 @@
 {
+  "invalidPdf": "Periksa judul dan isi laporan. PDF mendukung teks bahasa Indonesia dan Inggris dalam huruf Latin. Ganti simbol yang tidak didukung sebelum pratinjau.",
   "staging": "Staging privat · Hanya data fiktif",
   "pilot": "Uji coba & paket",
   "pitch": "Dari kunjungan servis AC hingga laporan untuk klien",

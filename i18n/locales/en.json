@@ -1,4 +1,5 @@
 {
+  "invalidPdf": "Check the title and report content. This PDF supports Indonesian and English text in the Latin alphabet. Replace unsupported symbols before previewing.",
   "staging": "Private staging · Fictional data only",
   "pilot": "Pilot & plans",
   "pitch": "Turn AC visits into client-ready reports",
